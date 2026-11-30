@@ -1,7 +1,6 @@
 name: xgems
 
 channels:
-  - https://gemshub.github.io/xgems/prerelease   # gems3k (master) with Optima (gemshub optima_develop) built in
   - conda-forge
 
 dependencies:
@@ -20,7 +19,7 @@ dependencies:
   - numpy
   - eigen>=3.4.0
   - autodiff>=1.1.1
-  - gems3k >=5.2 optima*   # prerelease build with the Optima solver
+  - gems3k >=5.2.3   # conda-forge build, carries the Optima solver
   - thermofun >=0.7.1,<1
   - chemicalfun
   - spdlog
