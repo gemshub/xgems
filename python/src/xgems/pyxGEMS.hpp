@@ -99,6 +99,31 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
   )doc",
           py::arg("use_cout"), py::arg("logfile_name"), py::arg("log_level"));
 
+    m.def("set_failure_report", &set_failure_report,
+          R"doc(
+  Switches the failure reports on or off, and sets their limits.
+
+  A failed calculation gets a report with the status, the error code, the reason and tips.
+  xGEMS shows the report as a Python ``RuntimeWarning``.
+  The reports are on by default.
+  Only the first ``report_max`` reports are shown (default 10), so a long loop is not flooded.
+  The first ``dump_max`` failed calculations also write their input files and the report (default 1).
+  The files go into the logs directory, or into the current directory.
+  A negative limit keeps the current value.
+
+  :param bool on: True to make reports, False for no reports and no dumps.
+  :param int report_max: Number of reports to show.
+  :param int dump_max: Number of failed calculations that write a dump.
+
+  **Example:**
+
+  .. code-block:: python
+
+      xgems.set_failure_report(False)          # no reports, no dumps
+      xgems.set_failure_report(True, 3, 0)     # show 3 reports, write no dump
+  )doc",
+          py::arg("on"), py::arg("report_max") = -1, py::arg("dump_max") = -1);
+
     py::class_<TraceRegime>(m, "TraceRegime",
         R"doc(
 Result of :meth:`ChemicalEngine.traceRegimes` for one trace element.
@@ -1238,6 +1263,27 @@ forwards to ``equilibrate(T, P, b)``.
             
                 time = engine.elapsedTime()
                 print(time)
+            )doc")
+
+        .def("lastError", &ChemicalEngine::lastError,
+             R"doc(
+            Returns the error message of the last calculation, or an empty string.
+
+            **Example:**
+
+            .. code-block:: python
+
+                if engine.reequilibrate() != 2:
+                    print(engine.lastError())
+            )doc")
+
+        .def("failureReport", &ChemicalEngine::failureReport,
+             R"doc(
+            Returns the failure report of the last calculation, or an empty string.
+
+            The report gives the status, the error code, the reason and tips.
+            It is empty after a good calculation, or when the failure reports are off
+            (see :func:`set_failure_report`).
             )doc")
 
         .def("temperature", &ChemicalEngine::temperature,

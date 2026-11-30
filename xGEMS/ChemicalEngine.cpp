@@ -79,6 +79,34 @@ namespace xGEMS
         gemsSettings().gems3k_update_loggers(use_cout, logfile_name, log_level);
     }
 
+    namespace {
+        // Shows the failure report of a calculation; the Python module replaces it with a warning
+        std::function<void(const std::string&)>& failureNotifier()
+        {
+            static std::function<void(const std::string&)> notifier =
+                [](const std::string& text) { std::cerr << text << std::endl; };
+            return notifier;
+        }
+
+        void notifyFailure(const TNode& node)
+        {
+            const std::string& text = node.failureMessage();
+            if (!text.empty() && failureNotifier())
+                failureNotifier()(text);
+        }
+    } // namespace
+
+    void set_failure_report(bool on, long report_max, long dump_max)
+    {
+        gemsSettings();   // the settings file is read first, so that these values are kept
+        GemsSettings::set_failure_report(on, report_max, dump_max);
+    }
+
+    void set_failure_notifier(std::function<void(const std::string&)> notifier)
+    {
+        failureNotifier() = std::move(notifier);
+    }
+
     struct ChemicalEngine::Impl
     {
         /// The TNode instance from ChemicalEngine
@@ -713,6 +741,7 @@ namespace xGEMS
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
         auto valueOutputGem = pimpl->node->GEM_run(false);
+        notifyFailure(*pimpl->node);
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
@@ -742,6 +771,7 @@ namespace xGEMS
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
         auto valueOutputGem = pimpl->node->GEM_run(false);
+        notifyFailure(*pimpl->node);
 
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
@@ -926,6 +956,16 @@ namespace xGEMS
     auto ChemicalEngine::elapsedTime() const -> double
     {
         return pimpl->elapsed_time;
+    }
+
+    auto ChemicalEngine::lastError() const -> std::string
+    {
+        return pimpl->node->ipmLogError();
+    }
+
+    auto ChemicalEngine::failureReport() const -> std::string
+    {
+        return pimpl->node->lastFailureReport();
     }
 
     auto ChemicalEngine::temperature() const -> double

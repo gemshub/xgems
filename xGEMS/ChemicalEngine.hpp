@@ -27,6 +27,7 @@
 #pragma once
 
 // C++ includes
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -85,6 +86,29 @@ class Material;
    * @endcode
    */
   void update_loggers(bool use_cout, const std::string &logfile_name, size_t log_level);
+
+  /**
+   * @brief Switch the failure reports on or off, and set their limits.
+   *
+   * A failed calculation gets a report with the status, the error code, the reason and tips.
+   * The reports are on by default. Only the first `report_max` reports are shown (default 10).
+   * The first `dump_max` failed calculations also write their input files and the report (default 1).
+   * A negative limit keeps the current value.
+   *
+   * @code
+   * xGEMS::set_failure_report(false);        // no reports, no dumps
+   * xGEMS::set_failure_report(true, 3, 0);   // show 3 reports, write no dump
+   * @endcode
+   */
+  void set_failure_report(bool on, long report_max = -1, long dump_max = -1);
+
+  /**
+   * @brief Set the function that shows a failure report.
+   *
+   * The default function writes the report to the standard error stream.
+   * The Python module shows the report as a Python warning.
+   */
+  void set_failure_notifier(std::function<void(const std::string&)> notifier);
 
   /**
    * @brief Options for configuring a ChemicalEngine instance.
@@ -1244,6 +1268,23 @@ class Material;
      * @endcode
      */
     auto elapsedTime() const -> double;
+
+    /**
+     * @brief Returns the error message of the last calculation, or an empty string.
+     *
+     * @code
+     * if (engine.reequilibrate() != 2) std::cout << engine.lastError() << std::endl;
+     * @endcode
+     */
+    auto lastError() const -> std::string;
+
+    /**
+     * @brief Returns the failure report of the last calculation, or an empty string.
+     *
+     * The report gives the status, the error code, the reason and tips.
+     * It is empty after a good calculation, or when the failure reports are off.
+     */
+    auto failureReport() const -> std::string;
 
     /**
      * @brief Returns the current temperature of the system.
