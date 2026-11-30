@@ -96,10 +96,10 @@ namespace xGEMS
         }
     } // namespace
 
-    void set_failure_report(bool on, long report_max, long dump_max)
+    void set_failure_report(bool on, long report_max, long dump_max, int report_bad)
     {
         gemsSettings();   // the settings file is read first, so that these values are kept
-        GemsSettings::set_failure_report(on, report_max, dump_max);
+        GemsSettings::set_failure_report(on, report_max, dump_max, report_bad);
     }
 
     void set_failure_notifier(std::function<void(const std::string&)> notifier)

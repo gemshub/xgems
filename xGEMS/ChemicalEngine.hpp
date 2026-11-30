@@ -93,14 +93,16 @@ class Material;
    * A failed calculation gets a report with the status, the error code, the reason and tips.
    * The reports are on by default. Only the first `report_max` reports are shown (default 10).
    * The first `dump_max` failed calculations also write their input files and the report (default 1).
-   * A negative limit keeps the current value.
+   * A BAD result gets a report only if `report_bad` is 1 (default 0: only calculations without a result).
+   * A negative value keeps the current value.
    *
    * @code
-   * xGEMS::set_failure_report(false);        // no reports, no dumps
-   * xGEMS::set_failure_report(true, 3, 0);   // show 3 reports, write no dump
+   * xGEMS::set_failure_report(false);              // no reports, no dumps
+   * xGEMS::set_failure_report(true, 3, 0);         // show 3 reports, write no dump
+   * xGEMS::set_failure_report(true, -1, -1, 1);    // also report BAD results
    * @endcode
    */
-  void set_failure_report(bool on, long report_max = -1, long dump_max = -1);
+  void set_failure_report(bool on, long report_max = -1, long dump_max = -1, int report_bad = -1);
 
   /**
    * @brief Set the function that shows a failure report.

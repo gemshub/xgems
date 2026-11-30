@@ -103,17 +103,19 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
           R"doc(
   Switches the failure reports on or off, and sets their limits.
 
-  A failed calculation gets a report with the status, the error code, the reason and tips.
+  A failed calculation (an error status, no result) gets a report with the status, the error code, the reason and tips.
+  A BAD result (a result that did not pass every check) gets a report only with ``report_bad=1``.
   xGEMS shows the report as a Python ``RuntimeWarning``.
   The reports are on by default.
   Only the first ``report_max`` reports are shown (default 10), so a long loop is not flooded.
   The first ``dump_max`` failed calculations also write their input files and the report (default 1).
   The files go into the logs directory, or into the current directory.
-  A negative limit keeps the current value.
+  A negative value keeps the current value.
 
   :param bool on: True to make reports, False for no reports and no dumps.
   :param int report_max: Number of reports to show.
   :param int dump_max: Number of failed calculations that write a dump.
+  :param int report_bad: 1 to report BAD results too, 0 for only calculations without a result (default).
 
   **Example:**
 
@@ -121,8 +123,9 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
 
       xgems.set_failure_report(False)          # no reports, no dumps
       xgems.set_failure_report(True, 3, 0)     # show 3 reports, write no dump
+      xgems.set_failure_report(True, report_bad=1)   # also report BAD results
   )doc",
-          py::arg("on"), py::arg("report_max") = -1, py::arg("dump_max") = -1);
+          py::arg("on"), py::arg("report_max") = -1, py::arg("dump_max") = -1, py::arg("report_bad") = -1);
 
     py::class_<TraceRegime>(m, "TraceRegime",
         R"doc(

@@ -4,7 +4,8 @@
 #  * a failed calculation shows its report as one RuntimeWarning, with the status, the error code and a tip,
 #  * the first failed calculation writes a dump (a GEMS3K input set and the report) into the current directory,
 #  * only the first report_max reports are shown, then one notice,
-#  * xgems.set_failure_report(False) shows no report and writes no dump; lastError() still gives the message.
+#  * xgems.set_failure_report(False) shows no report and writes no dump; lastError() still gives the message,
+#  * set_failure_report takes report_bad (BAD results are reported only with report_bad=1).
 #
 # Each case runs in a fresh Python process in an empty directory, because the report limits are process-wide and
 # the dump is written into the current directory. The failure is an element amount of zero.
@@ -74,6 +75,15 @@ class TestFailureReport(unittest.TestCase):
         self.assertIn("NOTICE True", out)
         self.assertIn("KEPT True", out)
         self.assertFalse(any(f.startswith("gems3k-failure") for f in files), files)
+
+    def test_report_bad_argument(self):
+        out, files = run_case("""
+            xgems.set_failure_report(True, report_bad=1)
+            xgems.set_failure_report(True, report_bad=0)
+            status, msgs = fail(1)
+            print("NWARN", len(msgs))
+            """)
+        self.assertIn("NWARN 1", out)
 
     def test_reports_off(self):
         out, files = run_case("""
