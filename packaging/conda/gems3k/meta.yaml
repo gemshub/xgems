@@ -26,14 +26,14 @@ requirements:
     - ninja
     - git
   host:
-    - thermofun >=2.0.1,<3
+    - thermofun >=2.1.0,<3
     - chemicalfun
     - eigen >=3.4.0
     - spdlog
     - nlohmann_json >=3.7.0
     - autodiff
   run:
-    - thermofun >=2.0.1,<3
+    - thermofun >=2.1.0,<3
     - eigen >=3.4.0  # the Optima headers inside this package need it
 
 test:
