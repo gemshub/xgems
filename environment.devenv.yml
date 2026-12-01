@@ -19,7 +19,7 @@ dependencies:
   - numpy
   - eigen>=3.4.0
   - autodiff>=1.1.1
-  - gems3k >=5.3.0   # conda-forge build, carries the Optima solver
+  - gems3k >=5.3.1   # conda-forge build, carries the Optima solver
   - thermofun >=2.1.0,<3
   - chemicalfun
   - spdlog
