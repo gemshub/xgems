@@ -23,7 +23,7 @@ requirements:
     - setuptools  # [win or osx]
     - wheel  # [win or osx]
   host:
-    - gems3k * optima*   # carries the modified Optima (lib/gems3k-optima)
+    - gems3k >=5.3.1 optima*   # carries the modified Optima (lib/gems3k-optima)
     - thermofun >=2.1.0,<3
     - eigen >=3.4.0
     - spdlog

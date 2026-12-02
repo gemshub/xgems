@@ -741,11 +741,12 @@ namespace xGEMS
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
         auto valueOutputGem = pimpl->node->GEM_run(false);
-        notifyFailure(*pimpl->node);
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
+        // The last step, because the notifier can throw
+        notifyFailure(*pimpl->node);
         return valueOutputGem;
     }
 
@@ -771,13 +772,14 @@ namespace xGEMS
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
         auto valueOutputGem = pimpl->node->GEM_run(false);
-        notifyFailure(*pimpl->node);
 
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
 
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
+        // The last step, because the notifier can throw
+        notifyFailure(*pimpl->node);
         return valueOutputGem;
     }
 

@@ -108,6 +108,20 @@ class TestFailureReport(unittest.TestCase):
             """)
         self.assertIn("STATUS 2 NWARN 0 EMPTY True True", out)
 
+    def test_time_is_set_when_the_warning_is_an_error(self):
+        out, files = run_case("""
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                for call in (lambda: engine.equilibrate(T, P, bad.copy()), lambda: engine.reequilibrate()):
+                    before = engine.elapsedTime()
+                    try:
+                        call()
+                        print("NO ERROR")
+                    except RuntimeWarning:
+                        print("RAISED", engine.elapsedTime() != before)
+            """)
+        self.assertEqual(out.count("RAISED True"), 2, out)
+
 
 if __name__ == "__main__":
     unittest.main()
