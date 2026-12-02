@@ -93,7 +93,7 @@ class Material;
    * A failed calculation gets a report with the status, the error code, the reason and tips.
    * The reports are on by default. Only the first `report_max` reports are shown (default 10).
    * The first `dump_max` failed calculations also write their input files and the report (default 1).
-   * A BAD result gets a report only if `report_bad` is 1 (default 0: only calculations without a result).
+   * A BAD result gets one short message, with the same limit. It gets a report if `report_bad` is 1 (default 0).
    * A negative value keeps the current value.
    *
    * @code

@@ -104,10 +104,12 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
   Switches the failure reports on or off, and sets their limits.
 
   A failed calculation (an error status, no result) gets a report with the status, the error code, the reason and tips.
-  A BAD result (a result that did not pass every check) gets a report only with ``report_bad=1``.
-  xGEMS shows the report as a Python ``RuntimeWarning``.
+  A BAD result (a result that did not pass every check) gets one short message.
+  With ``report_bad=1``, it gets a report too.
+  xGEMS shows the report or the message as a Python ``RuntimeWarning``.
   The reports are on by default.
   Only the first ``report_max`` reports are shown (default 10), so a long loop is not flooded.
+  The same limit applies to the short messages of BAD results.
   The first ``dump_max`` failed calculations also write their input files and the report (default 1).
   The files go into the logs directory, or into the current directory.
   A negative value keeps the current value.
@@ -115,7 +117,7 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
   :param bool on: True to make reports, False for no reports and no dumps.
   :param int report_max: Number of reports to show.
   :param int dump_max: Number of failed calculations that write a dump.
-  :param int report_bad: 1 to report BAD results too, 0 for only calculations without a result (default).
+  :param int report_bad: 1 for a report of BAD results too, 0 for a short message only (default).
 
   **Example:**
 
