@@ -92,6 +92,33 @@ Use ``pa_FailRescue = 1`` if you prefer an error to a BAD result. Use ``pa_FailR
 
 ``ChemicalEngineDicts`` gives the step as a property (``engine.rescue_step``). In C++, use ``engine.rescueStep()``.
 
+.. _failure-reports:
+
+Failure reports
+---------------
+
+A failed call has an error status and no result. xGEMS shows a report of this call as a Python ``RuntimeWarning``.
+The report gives the status, the reason and tips.
+The first failed call also writes a dump into the logs directory, or into the current directory.
+A dump contains the input files of the call and the report.
+
+A BAD result shows one short warning. Its full report is off by default.
+
+.. code-block:: python
+
+   import xgems
+
+   status = engine.equilibrate(T, P, b)
+   print(engine.lastError())                     # the error message of the last call, or an empty string
+   print(engine.failureReport())                 # the report of the last call, or an empty string
+
+   xgems.set_failure_report(True, report_bad=1)  # reports of BAD results too
+   xgems.set_failure_report(True, 3, 0)          # show 3 reports, write no dump
+   xgems.set_failure_report(False)               # no reports and no dumps
+
+The limits apply to the whole Python process. By default, xGEMS shows 10 reports and writes one dump.
+The GEMS3K `logging <https://github.com/gemshub/GEMS3K/blob/master/Docs/spdlog-doc.md>`_ page gives the settings in ``gems3k-config.json``.
+
 .. _suggested-settings:
 
 Suggested settings for common cases

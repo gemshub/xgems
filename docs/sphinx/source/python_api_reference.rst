@@ -42,4 +42,6 @@ Functions
 
 .. autofunction:: xgems.PyxGEMS::update_loggers
 
+.. autofunction:: xgems.PyxGEMS::set_failure_report
+
 .. autofunction:: xgems.PyxGEMS::parse_chemical_formula
