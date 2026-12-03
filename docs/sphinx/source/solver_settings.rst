@@ -53,7 +53,7 @@ Most project files contain these settings.
      - Any small positive number.
    * - ``pa_DHB``
      - 1e-13
-     - Sets how closely the amount of each element must agree with the input, as a fraction of the input. Loosen it if a calculation fails only on this check. Tighten it for trace elements.
+     - Sets how closely the amount of each element must agree with the input, as a fraction of the input. Loosen it if a calculation fails only on this check. The error message E04IPM then gives a value to try. Tighten it for trace elements.
      - Usually 1e-9 (looser) to 1e-15 (stricter).
    * - ``pa_DT``
      - 0
