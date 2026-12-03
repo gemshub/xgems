@@ -131,9 +131,9 @@ A warm ``sia`` call is solved again from a cold start in these cases:
 * Two copies of one solid solution keep one composition, but they must split (``pa_IpmTwinSplit``).
 * A solid solution is absent, but its stability index shows that it must form (``pa_IpmWarmAbsent``).
 
-If nothing in the input sets the redox level, H2, O2 and a gas phase that holds them do not cause a cold start.
-
 The call then returns the good code of ``aia`` (2), not 6.
+
+If nothing in the input sets the redox level, H2, O2 and a gas phase that holds them do not cause a cold start.
 
 
 Quick start
