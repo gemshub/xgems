@@ -274,6 +274,12 @@ GEMS3K IPM solver
    * - ``pa_IpmAugmentedKKT``
      - 2
      - Sets how the solver solves the equations of each step.
+   * - ``pa_IpmKktCond``
+     - 3e9 (on)
+     - With ``pa_IpmAugmentedKKT`` > 0, the solver first makes the small system of equations of each step. If its condition estimate is below this value, the solver uses that solution. Otherwise it uses the augmented solve. 0 = always the augmented solve.
+   * - ``pa_IpmFullStep``
+     - 1e-4 (on)
+     - Near the solution, the GEMS3K IPM solver takes the full step and does not search for the step length. The solver does this when its convergence criterion is below this value. If an amount limits the step, the solver searches for the step length as usual. 0 = off.
    * - ``pa_IpmLevelStart``
      - 2 (on)
      - A cold calculation (AIA) on a system without aqueous, gas or sorption phases starts from the leveled solution. This is a linear calculation with the mixed phases at their best compositions.
@@ -297,8 +303,8 @@ GEMS3K IPM solver
      - 1 (on)
      - The GEMS3K IPM solver damps the change of the non-ideal corrections of a solid or melt solution between iterations by 1/(1 + sum of x·\|ln γ\|). It damps a species only when its correction changes direction; a steady change is not damped. The aqueous, sorption and polyelectrolyte phases keep the ``pa_AG`` / ``pa_DGC`` rule. 0 = the ``pa_AG`` / ``pa_DGC`` rule for every phase.
    * - ``pa_IpmBalanceStep``
-     - 2
-     - After each step, the GEMS3K IPM solver adds a small correction that restores the mass balance. 2 = the correction is solved on its own, with each element scaled to the same size; a species below 1e-10 of its phase gets no correction, except when only such species hold an element. A pure phase, or a phase that holds below 1e-10 of each of its elements, gets no correction while the step makes it smaller. If nothing in the system fixes the redox state and each element has one valence in all species (no H2 or O2), the hydrogen balance follows from the oxygen and charge balances. 3 = as 2, but only after a step that leaves the balance outside its tolerance. 1 = the correction uses the equations of the step. 0 = off.
+     - 3
+     - After a step, the GEMS3K IPM solver can add a small correction that restores the mass balance. 2 = the correction is solved on its own, with each element scaled to the same size; a species below 1e-10 of its phase gets no correction, except when only such species hold an element. A pure phase, or a phase that holds below 1e-10 of each of its elements, gets no correction while the step makes it smaller. If nothing in the system fixes the redox state and each element has one valence in all species (no H2 or O2), the hydrogen balance follows from the oxygen and charge balances. 3 = as 2, but only after a step that leaves the balance outside its tolerance (default). 1 = the correction uses the equations of the step. 0 = off.
    * - ``pa_PsscCleanupBudget``
      - 3
      - Phase selection can raise a species of a present mixed phase that was set to zero. 3 = as 2, and a present pure phase that stays oversaturated and is limited by a trace element gets that element from its dissolved species, up to saturation. 2 = all raises of one pass together use at most the amount of each element that the system has, and a species is not raised when its estimated mole fraction is above 1. 1 = each raise can use the full amount of each element. 0 = a fixed raise.
