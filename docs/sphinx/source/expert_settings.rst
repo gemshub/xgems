@@ -49,8 +49,17 @@ Finish and acceptance of a result (Optima)
      - 1 (on)
      - The solver can switch off a mixed phase because a copy of it took over. After the calculation, the solver tries the phase again if the phase stability check says that it must form.
    * - ``pa_OptimaTwinLabel``
+     - 2 (on)
+     - Two copies of one solid solution can be present at two different compositions. After an Optima calculation, each composition goes into the copy whose major end-members (class M) it holds most. This is done only when the two copies have the same species, standard energies, limits and mixing parameters. G does not change. 2 = also when only one copy is present. 1 = only when both copies are present. 0 = off.
+   * - ``pa_OptimaCopySwap``
      - 1 (on)
-     - Two copies of one solid solution can be present at two different compositions. After an Optima calculation, each composition goes into the copy whose major end-members (class M) it holds most. This is done only when the two copies have the same species, standard energies, limits and mixing parameters. G does not change. 0 = off.
+     - A solid solution can have two copies with the same end-members and standard energies. When one copy holds the phase and the other is absent, Optima moves the amounts to the other copy and solves again once. The result with the lower G stays. 0 = off.
+   * - ``pa_OptimaTpdReseed``
+     - 1 (on)
+     - A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again once. The result with the lower G stays. 0 = off.
+   * - ``pa_OptimaFinishPolish``
+     - 1 (on)
+     - A result from the final finish step gets one short Optima solve (at most 100 iterations) from that point. Optima keeps the new result only if it converges. 0 = off.
    * - ``pa_OptimaTraceRespread``
      - 1 (on)
      - After the calculation, an element that only the floor amounts of its species hold gets its real amount back.
@@ -100,8 +109,14 @@ Line search and curvature (Optima)
      - 1 (on)
      - The solver sets the curvature of a pure phase to exactly zero. It does not calculate an activity.
    * - ``pa_OptimaPartialPivLU``
-     - 100 (on)
+     - 80 (on)
      - Optima uses a faster method for its linear equations when there are at least this number of equations.
+   * - ``pa_OptimaLSSkipHessian``
+     - 1 (on)
+     - Optima calculates only the error at a trial point of the line search. It calculates the full derivatives only at the point that it accepts. This makes each iteration faster. 0 = off.
+   * - ``pa_OptimaExactActivity``
+     - 1 (on)
+     - Optima takes the derivatives of the activity coefficients from the activity model itself, not from small trial changes. This applies to the Pitzer, SIT, Helgeson and Davies aqueous models and to the ideal, Guggenheim, Redlich-Kister, regular, Van Laar and Berman solution models. Above an ionic strength of 100 molal, Optima uses trial changes. 2 = exact derivatives for all aqueous species. 0 = off.
    * - ``pa_OptimaJumpAhead``
      - 1 (on)
      - Two successive steps of the Optima solver can point in the same direction and become shorter at a steady ratio. Then the solver tries one longer step. It does not try the step if an amount would go past its limit. It keeps the step only if the error becomes smaller. 0 = off.
@@ -163,6 +178,12 @@ First solve and cold start (Optima)
    * - ``pa_OptimaDcFloor``
      - 0 (auto)
      - Sets the smallest amount that Optima can represent for an absent species.
+   * - ``pa_OptimaColdTieSeed``
+     - 1e-6 (on)
+     - In the cold start, two or more members of a phase can have the same price. Each such member then starts at most at this fraction of the phase amount. 0 = off.
+   * - ``pa_OptimaEarlyCapWait``
+     - 100 (on)
+     - In a cold calculation, the early cap (``pa_OptimaEarlyStabilityAt``) does not stop a solve while its error still becomes smaller. It waits for at most this number of iterations. 0 = off.
 
 
 Stop rules (Optima)
@@ -176,8 +197,11 @@ Stop rules (Optima)
      - Default
      - What it does
    * - ``pa_OptimaStallWindow``
-     - 200 (on)
+     - 100 (on)
      - Stops a calculation that does not improve for this number of iterations. A new try can then start sooner.
+   * - ``pa_OptimaStallWindowWarm``
+     - 200 (on)
+     - A warm calculation waits at least this number of iterations before ``pa_OptimaStallWindow`` stops it. A warm calculation starts near its result, so a slow part often ends in success. 0 = the same as a cold calculation.
    * - ``pa_OptimaStallNetFactor``
      - 5 (on)
      - After a stall, Optima solves one more time with the stall check off. The limit of this last solve is max(2000, ``pa_OptimaStallNetFactor`` × the iterations of the solve that stalled). 0 = the normal limit.
@@ -194,8 +218,8 @@ Stop rules (Optima)
      - 10 (on)
      - The same as ``pa_OptimaTailStop``, for a warm calculation (SOP, SHP).
    * - ``pa_OptimaTailDryOnly``
-     - 2 (on)
-     - Sets where the tail stop acts.
+     - 4 (on)
+     - Sets where the tail stop acts. 4 = also in a cold calculation without pH, Eh or O2 targets, when the remaining error is only on members of nearly absent solid solutions. Optima then holds these phases and checks the result, also after a phase-selection solve.
    * - ``pa_OptimaSnapLeaving``
      - 2 (on)
      - In a warm restart, a species that goes to zero can limit the step many times in a row. After this number of steps, the solver puts the species on its floor.
@@ -220,6 +244,15 @@ Water (Optima)
    * - ``pa_OptimaDryRetry``
      - 0 (off)
      - A calculation can end with almost no liquid water, while the bulk can form much more. Then the solver solves again from a start that first puts hydrogen and oxygen into water.
+   * - ``pa_OptimaDryTrapFloor``
+     - 0.01 (on)
+     - For concentrated brines (Pitzer or UNIQUAC water). A cold solve can stop with almost no water while the bulk can form much more. Then Optima solves again and keeps the water at or above this fraction of the largest water amount that the bulk can form. Then it lowers this floor as far as the water model allows, and solves one last time without the floor. 0 = off.
+   * - ``pa_OptimaHydDissolve``
+     - 1 (on)
+     - The water phase can be absent but tend to form while hydrated solids are present. Then the smallest hydrate gives its water to the water phase, for one solve. A free solve follows. This occurs at most once in a calculation. 0 = off.
+   * - ``pa_OptimaWaterCap``
+     - 1 (on)
+     - In phase selection, the dissolved species can be more than the water. Then Optima puts water back once in a calculation. In that solve, no solid can hold more than half of that water. A free solve follows. 0 = off.
 
 
 Both solvers
@@ -250,6 +283,9 @@ Both solvers
    * - ``pa_RescueBudget``
      - 100000 (on)
      - The rescue (``pa_FailRescue``) skips steps 1 to 4 after the call has used this number of iterations. The count includes the first attempt and both solvers. Step 5, the other solver, still runs one time. 0 = no limit.
+   * - ``pa_NoWaterLogO2``
+     - -20 (on)
+     - For a system without an aqueous phase, where O2 is a gas species and no other species fixes the redox level. The solver fixes the O2 fugacity at 10^value bar. A GEMS3K IPM calculation of such a system uses the Optima path. 0 = off.
 
 
 GEMS3K IPM solver
@@ -271,6 +307,9 @@ GEMS3K IPM solver
    * - ``pa_IpmNoProgress``
      - 500 (on)
      - Needs a build with Optima. The solver stops if the energy does not improve for this number of iterations.
+   * - ``pa_IpmNoProgressNoSS``
+     - 100 (on)
+     - The same as ``pa_IpmNoProgress``, while no solid solution is present. When a solid solution is present, ``pa_IpmNoProgress`` applies. 0 = always ``pa_IpmNoProgress``.
    * - ``pa_IpmAugmentedKKT``
      - 2
      - Sets how the solver solves the equations of each step.
@@ -286,6 +325,9 @@ GEMS3K IPM solver
    * - ``pa_IpmQrSortPivot``
      - 100 (on)
      - A step with at least this number of active species uses a faster and more accurate method for its equations.
+   * - ``pa_IpmQrGivens``
+     - 20 (on)
+     - With ``pa_IpmQrSortPivot``, a large step of a system with at least this number of elements is solved row by row. This method skips the zero values and is faster. 0 = off.
    * - ``pa_MbReproject``
      - 1 (on)
      - A final correction that makes the element totals agree exactly.
@@ -320,6 +362,18 @@ GEMS3K IPM solver
    * - ``pa_IpmWarmAbsent``
      - 1 (on)
      - After a warm GEMS3K IPM calculation, the solver checks each absent solid solution with its exact stability index. If a solid solution must form, the calculation is solved again from a cold start. A phase that the input holds at zero is not checked. 0 = off.
+   * - ``pa_SatTest``
+     - 1e-4 (on)
+     - Phase selection can add a solid phase in a calculation that then becomes undersaturated by more than this value (log10). Then the GEMS3K IPM solver removes it again, once in a calculation. It comes back only when it is oversaturated by more than ``pa_DF``. 0 = off.
+   * - ``pa_IpmTwinLabel``
+     - 1 (on)
+     - After a GEMS3K IPM calculation, a solid solution held by one of two identical copies goes into the copy whose major end-members fit its composition best. This is the same as ``pa_OptimaTwinLabel`` = 2. G does not change. 0 = off.
+   * - ``pa_NativeFinishTarget``
+     - 1 (on)
+     - Needs a build with Optima. The Optima finish (``pa_NativeOptimaFinish``) also runs when a pH or Eh target is set. The GEMS3K IPM solver does not use the target, so the finish runs without it. 0 = off.
+   * - ``pa_IpmBrineDryStart``
+     - 0.01 (on)
+     - For brine water (Pitzer, EUNIQUAC or ELVIS) only. A start with less water than this fraction of the largest water amount that the bulk can form gets that amount of water. 0 = off.
 
 Names with no effect
 --------------------
