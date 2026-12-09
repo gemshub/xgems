@@ -8,7 +8,8 @@
 # Each case runs in a fresh Python process in an empty directory, because the loggers are process-wide and the
 # files are created in the current directory. The Optima cases need GEMS3K built with Optima and are skipped
 # without it. The trigger is a warm Optima calculation (sop) with a pH target of 25, which makes the Optima line
-# search warn that its Newton step is not a descent direction.
+# search warn that its Newton step is not a descent direction. The result is BAD (pH 25 is not reached), and
+# xGEMS shows a BAD result as a Python RuntimeWarning; that warning is ignored here, because it is not a log message.
 
 import os
 import subprocess
@@ -35,6 +36,8 @@ T, P, b = engine.temperature(), engine.pressure(), np.array(engine.elementAmount
 
 NORMAL_SOLVE = "engine.equilibrate(T, P, b.copy())\n"
 UNREACHABLE_PH = """
+import warnings
+warnings.filterwarnings("ignore", message=r"GEM_run\\(\\): BAD result", category=RuntimeWarning)
 engine.equilibrate(T, P, b.copy())
 engine.setSolverMode("sop")
 engine.setpHTarget(25.0)
