@@ -22,15 +22,17 @@ from xgems import ChemicalEngine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.join(HERE, "gems3k", "CASHNK1", "1TCi+CH-dat.lst")
+# a system whose ordinary solve logs nothing (CASHNK1 logs a warning: its CSHK phase has members that G cannot tell apart)
+QUIET_PROJECT = os.path.join(HERE, "gems3k", "CalDolo", "CalcColumn-dat.lst")
 
 OPTIMA = ChemicalEngine.builtWithOptima()
 needs_optima = unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
 
-PROLOGUE = f"""
+PROLOGUE = """
 import numpy as np
 import xgems
 from xgems import ChemicalEngine
-engine = ChemicalEngine({PROJECT!r})
+engine = ChemicalEngine({project!r})
 T, P, b = engine.temperature(), engine.pressure(), np.array(engine.elementAmounts())
 """
 
@@ -51,14 +53,14 @@ def console(out, err):
                    if not line.startswith("[Optima] LOCAL MODIFIED BUILD"))
 
 
-def run(code):
+def run(code, project=PROJECT):
     """Run `code` in a new process in an empty directory.
 
     Returns (stdout, stderr, files created, {file: content}). The files are read after the process has ended,
     because the logger writes them out only then.
     """
     with tempfile.TemporaryDirectory() as cwd:
-        proc = subprocess.run([sys.executable, "-c", textwrap.dedent(PROLOGUE + code)], cwd=cwd,
+        proc = subprocess.run([sys.executable, "-c", textwrap.dedent(PROLOGUE.format(project=project) + code)], cwd=cwd,
                               capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
             raise AssertionError(f"subprocess failed:\n{proc.stderr}")
@@ -71,15 +73,15 @@ class TestLogFiles(unittest.TestCase):
 
     def test_no_log_file_without_messages(self):
         # default logging, an ordinary solve that logs nothing: no file may appear
-        out, err, files, contents = run(NORMAL_SOLVE)
+        out, err, files, contents = run(NORMAL_SOLVE, QUIET_PROJECT)
         self.assertEqual(files, [])
 
     def test_no_log_file_when_logging_is_off(self):
-        out, err, files, contents = run('xgems.update_loggers(False, "", 6)\n' + NORMAL_SOLVE)
+        out, err, files, contents = run('xgems.update_loggers(False, "", 6)\n' + NORMAL_SOLVE, QUIET_PROJECT)
         self.assertEqual(files, [])
 
     def test_user_log_file_is_created_on_first_message_only(self):
-        out, err, files, contents = run('xgems.update_loggers(False, "mylog.txt", 3)\n' + NORMAL_SOLVE)
+        out, err, files, contents = run('xgems.update_loggers(False, "mylog.txt", 3)\n' + NORMAL_SOLVE, QUIET_PROJECT)
         self.assertNotIn("mylog.txt", files)
 
 
