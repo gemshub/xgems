@@ -13,8 +13,8 @@ else()
     set(CONDA_AWARE_INCLUDED TRUE)
 endif()
 
-# Check if a conda environment is active
-if(DEFINED ENV{CONDA_PREFIX})
+# Check if a conda environment is active. A wheel build (SKBUILD) ignores it: a wheel uses only its own dependencies.
+if(DEFINED ENV{CONDA_PREFIX} AND NOT SKBUILD)
     # Show that conda env has been recognized
     message(STATUS "CondaAware: conda environment recognized!")
     message(STATUS "CondaAware: CONDA_PREFIX=$ENV{CONDA_PREFIX}")

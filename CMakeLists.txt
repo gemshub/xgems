@@ -141,9 +141,14 @@ if(XGEMS_USE_THERMOFUN MATCHES ON)
 endif()
 
 # Enable the Optima solver modes when the linked GEMS3K was built with Optima
-# (detected from the link interface of the imported GEMS3K target).
+# (detected from the link interface of the imported GEMS3K target; a static-only GEMS3K has only GEMS3K-static).
 if(TARGET GEMS3K::GEMS3K)
-  get_target_property(_g3k_link_libs GEMS3K::GEMS3K INTERFACE_LINK_LIBRARIES)
+  set(_g3k_target GEMS3K::GEMS3K)
+elseif(TARGET GEMS3K::GEMS3K-static)
+  set(_g3k_target GEMS3K::GEMS3K-static)
+endif()
+if(_g3k_target)
+  get_target_property(_g3k_link_libs ${_g3k_target} INTERFACE_LINK_LIBRARIES)
   if(_g3k_link_libs MATCHES "Optima")
     message(STATUS "GEMS3K has the Optima solver -- enabling AOP/SOP/ROP modes "
                    "and the native pH/Eh control conditions")
