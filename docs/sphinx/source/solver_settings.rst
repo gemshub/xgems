@@ -206,8 +206,8 @@ Optima stops a solve that makes no progress and tries again. A failed warm calcu
      - Default
      - What it does and when to change it
    * - ``pa_OptimaTol``
-     - 1e-8
-     - Sets the convergence precision. A larger value gives less accuracy and more speed on large systems.
+     - 1e-6
+     - Sets how precisely Optima must converge in the Optima modes. A larger value gives less accuracy and more speed on large systems. An Optima call that serves the GEMS3K IPM solver uses ``pa_OptimaHelperTol`` (:doc:`expert_settings`). A project file from an earlier version can hold 1e-8.
    * - ``pa_OptimaMaxSeconds``
      - 0 (off)
      - Sets the time limit (seconds) for one Optima solve. The results then depend on the speed of the computer. The limit starts again for each try and each rescue step.

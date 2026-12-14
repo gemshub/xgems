@@ -34,8 +34,8 @@ Finish and acceptance of a result (Optima)
      - 15 (on)
      - The finishing step stops after this number of steps without progress.
    * - ``pa_OptimaLevelFinish``
-     - 1 (on)
-     - The leveled start of a cold calculation can hold mixed phases. Then the finishing step runs on that start first.
+     - 2 (on)
+     - The leveled start of a cold-start calculation can hold mixed phases. Then the finishing step first runs on that start. With 2, in the quick first try a finished start goes almost directly to the check that no missing phase can form. The value 1 does not do this.
    * - ``pa_OptimaTpdAccept``
      - 1e-6 (on)
      - Accepts a result that is not fully converged. A direct check must show that no missing phase must be present (within this tolerance).
@@ -66,6 +66,21 @@ Finish and acceptance of a result (Optima)
    * - ``pa_OptimaWaterKeep``
      - 2 (on)
      - The value 1 keeps a converged result when the new try with more water fails.
+   * - ``pa_OptimaFinishSkip``
+     - 1e-6 (on)
+     - Optima can finish with some species at trace level. The final step then does not run if those species are already at their best amounts. The check compares their energy slopes with this value. 0 = off.
+   * - ``pa_OptimaPolishGiveUp``
+     - 10 (on)
+     - Optima. The short solve after the Optima finish stops when its optimality error does not halve in this number of steps. The finish result is then kept. 0 = off.
+   * - ``pa_OptimaDenseRetry``
+     - 1 (on)
+     - Optima modes, with ``pa_OptimaLowRankSolve`` 1. The solver checks each answer. If a phase that can form is supersaturated, or a solution phase has a composition with a lower G, the answer is not the minimum. Then the solver calculates the call again from a cold start without the low-rank method. It keeps the answer with the lower G. Set 0 to stop this check.
+   * - ``pa_OptimaTailTraceTpd``
+     - 1 (on)
+     - When the solver takes a stop point as the result, it also checks a mixed solid with only a trace amount for phase stability. If that solid can form, the stop point is not the result. 0 = it checks only a mixed solid that is absent.
+   * - ``pa_OptimaHelperTol``
+     - 1e-8 (on)
+     - An Optima call that serves the GEMS3K IPM solver (its finish, its rescue, the Optima leg of HOP and SHP) converges at least to this tolerance, also when ``pa_OptimaTol`` is larger. The value 0 uses ``pa_OptimaTol`` for all Optima calls.
 
 
 Line search and curvature (Optima)
@@ -120,6 +135,15 @@ Line search and curvature (Optima)
    * - ``pa_OptimaJumpAhead``
      - 1 (on)
      - Two successive steps of the Optima solver can point in the same direction and become shorter at a steady ratio. Then the solver tries one longer step. It does not try the step if an amount would go past its limit. It keeps the step only if the error becomes smaller. 0 = off.
+   * - ``pa_OptimaLowRankSolve``
+     - 1 (on)
+     - Optima modes. In each iteration, the solver splits the matrix into its diagonal and a small number of columns, and solves a small system. This is faster for large aqueous phases. When a phase is almost gone, the result can be a different set of phases; ``pa_OptimaDenseRetry`` finds most of these answers. 0 = the solver uses the full matrix.
+   * - ``pa_OptimaIdealExact``
+     - 1 (on)
+     - Optima solver. A present ideal solid solution or ideal gas mixture gets its exact Hessian column. Finite differences are not used for it. 0 = off.
+   * - ``pa_OptimaSolutionSecant``
+     - 1 (on)
+     - Optima solver. An end-member near zero in a solid solution with exact derivatives gets its Hessian column from the model of its phase only. A full activity calculation is not used for it. 0 = off.
 
 
 First solve and cold start (Optima)
@@ -184,6 +208,18 @@ First solve and cold start (Optima)
    * - ``pa_OptimaEarlyCapWait``
      - 100 (on)
      - In a cold calculation, the early cap (``pa_OptimaEarlyStabilityAt``) does not stop a solve while its error still becomes smaller. It waits for at most this number of iterations. 0 = off.
+   * - ``pa_OptimaStallReseed``
+     - 1
+     - Optima, cold start. When the first solve stalls, the solver tests the solid solutions for a better composition. A solid solution that holds almost nothing and lowers G at another composition gets material at that composition. Then the solve runs again. 0 = off.
+   * - ``pa_OptimaTwinProbe``
+     - 50
+     - Optima, cold start. The system has no aqueous phase and two non-ideal solid solutions with the same end-members. The first solve stops at this step for the test of ``pa_OptimaStallReseed``. 0 = off. Use it only with ``pa_OptimaStallReseed`` on.
+   * - ``pa_OptimaFloorFit``
+     - 1e-13 (on)
+     - An element can have less material than its species need at the floor amount. Then Optima lowers the floor so that all these species fit in the mass-balance tolerance of that element. The floor does not go below this value. A floor that is already lower stays as it is.
+   * - ``pa_OptimaNetDefer``
+     - 1
+     - Optima part of an AIA or SIA call in a system without an aqueous phase. The last solve after a stall runs only in a second try of the call. The second try runs only when the call fails. 0 = off.
 
 
 Stop rules (Optima)
@@ -226,6 +262,9 @@ Stop rules (Optima)
    * - ``pa_OptimaCapNudges``
      - 3 (only with ``pa_OptimaCallCap``)
      - Sets how many times the solver repeats a calculation that reached its cap. Each repeat changes the amounts by a very small value.
+   * - ``pa_OptimaStallNetFloor``
+     - 1000
+     - Optima. The smallest step limit of the last solve after a stall. ``pa_OptimaStallNetFactor`` sets the limit as a multiple of the stall step.
 
 
 Water (Optima)
@@ -253,6 +292,15 @@ Water (Optima)
    * - ``pa_OptimaWaterCap``
      - 1 (on)
      - In phase selection, the dissolved species can be more than the water. Then Optima puts water back once in a calculation. In that solve, no solid can hold more than half of that water. A free solve follows. 0 = off.
+   * - ``pa_OptimaWaterGuard``
+     - 1 (on)
+     - Concentrated brines. After the water ran out, the solver starts again from the last iteration before the water fell. In this calculation, a term with this weight keeps water in the system. Then the solver calculates once more without the term. 0 = off.
+   * - ``pa_OptimaWaterGuardEarly``
+     - 1 (on)
+     - Concentrated brines. When one step removes most of the water, the solver stops this calculation as soon as the water is 100 times less than before. Then it starts the water guard at once. 0 = the solver waits for the check after 100 iterations.
+   * - ``pa_OptimaDryTrapStall``
+     - 1 (on)
+     - Concentrated brines. In the new calculation after the water ran out, a stage that the stall check stopped is a failed stage. 0 = only the result of the stage counts.
 
 
 Both solvers
@@ -286,6 +334,9 @@ Both solvers
    * - ``pa_NoWaterLogO2``
      - -20 (on)
      - For a system without an aqueous phase, where O2 is a gas species and no other species fixes the redox level. The solver fixes the O2 fugacity at 10^value bar. A GEMS3K IPM calculation of such a system uses the Optima path. 0 = off.
+   * - ``pa_FixedAmountCheck``
+     - 1 (on)
+     - All modes. When the lower limits of the species need more of an element than the bulk composition contains, the call stops at once with an input error. 0 = off.
 
 
 GEMS3K IPM solver
@@ -360,8 +411,8 @@ GEMS3K IPM solver
      - 1e-5 (on)
      - After the GEMS3K IPM solver stops, the solver calculates each trace element again. A trace element has less than this fraction of the total amount in the system. The potentials of all other elements stay fixed. A pure solid of the element can limit its potential at saturation. The solver keeps the result only if the energy does not increase. The mass balance must also stay within its tolerance, or not become worse than before. A dissolved species that the input switches off stays at zero. Each phase must stay dilute in the trace species. 0 = off.
    * - ``pa_IpmWarmAbsent``
-     - 1 (on)
-     - After a warm GEMS3K IPM calculation, the solver checks each absent solid solution with its exact stability index. If a solid solution must form, the calculation is solved again from a cold start. A phase that the input holds at zero is not checked. 0 = off.
+     - 2 (on)
+     - After a warm GEMS3K IPM calculation, the solver checks each absent solid solution with its exact stability index. If a phase should form, the calculation starts again cold. A phase that the input holds at zero is not checked. 0 = off. With 2, a phase with two or three members is first scanned on a grid of compositions, including the edges of the grid. After a change of temperature or pressure, an index above 1e-5 is enough. This finds a melt that forms just past a phase boundary. With 2, a repeat from the ordinary start after a failed calculation keeps its result only if no absent solid solution must form.
    * - ``pa_SatTest``
      - 1e-4 (on)
      - Phase selection can add a solid phase in a calculation that then becomes undersaturated by more than this value (log10). Then the GEMS3K IPM solver removes it again, once in a calculation. It comes back only when it is oversaturated by more than ``pa_DF``. 0 = off.
@@ -374,6 +425,84 @@ GEMS3K IPM solver
    * - ``pa_IpmBrineDryStart``
      - 0.01 (on)
      - For brine water (Pitzer, EUNIQUAC or ELVIS) only. A start with less water than this fraction of the largest water amount that the bulk can form gets that amount of water. 0 = off.
+   * - ``pa_AqActivityPrimal``
+     - 1 (on)
+     - GEMS3K IPM solver. Sometimes the activities from the solver do not agree with molality times activity coefficient. Then the activities and the pH come from the amounts. 0 = off.
+   * - ``pa_IpmMolalEnergy``
+     - 1 (on)
+     - GEMS3K IPM solver. For an aqueous phase on the molality scale (Pitzer, SIT), the step-length search uses the Gibbs energy of that scale. The convergence test is then 10 times tighter. 0 = off.
+   * - ``pa_IpmTraceSolidStop``
+     - 1e-5 (on)
+     - GEMS3K IPM solver. The solve stops only when every present pure solid that tends to grow has log10 SI below this value. The amount of the solid does not matter. 0 = off.
+   * - ``pa_IpmTraceSolidWeight``
+     - 1e-5 (on)
+     - GEMS3K IPM solver, warm start. A pure solid in a trace amount that still tends to grow gets the weight of this fraction of the system. Then the solver brings it to saturation. The setting does not apply to solutions and solid solutions. 0 = off.
+   * - ``pa_IpmWarmMbrOptima``
+     - 1 (on)
+     - GEMS3K IPM solver, warm start. When the mass balance refinement fails after a phase change, Optima continues from that state. A cold start follows only if Optima also fails. 0 = off.
+   * - ``pa_IpmWaterLost``
+     - 1 (on)
+     - GEMS3K IPM solver, phase check. The aqueous phase can lose its water at a wrong answer. If liquid water would form, the phase check puts the aqueous phase back. 0 = off.
+   * - ``pa_NativeRescueCap``
+     - 2000
+     - GEMS3K IPM solver. When it stops without progress, the first Optima attempt gets this step limit. The limit is never below ``pa_NativeOptimaFinish``. 0 = ``pa_NativeOptimaFinish``.
+   * - ``pa_PsscLimitBounds``
+     - 2 (on)
+     - GEMS3K IPM solver. The phase check also tests a phase with amount limits, if its species can be above zero. A lower limit above zero makes an absent phase form. Inserted amounts stay within the limits. 0 = off. With 2, in a system of pure phases only, the automatic start also keeps each species within its limits, also an upper limit of 0 or a very small one.
+   * - ``pa_WarmFloorSeed``
+     - 2 (on)
+     - GEMS3K IPM solver, warm start after an Optima result. Optima gives 0 to some absent species. The warm start gives these species their floor amount again. 2 = a pure phase far from saturation (stability index -1 or lower) starts at 0. 1 = all these species get their floor amount. 0 = no species gets it.
+
+Hybrid modes (HOP, SHP)
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 14 58
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``pa_HopAcceptRepair``
+     - 1 (on)
+     - HOP and SHP. The Optima part can correct a small element-balance error before its acceptance test. 0 = off.
+   * - ``pa_HopLegCap``
+     - 1500 (on)
+     - HOP and SHP without a pH or Eh target. The Optima part stops after this number of steps. If its point passed the acceptance test and has a lower G, HOP keeps it. If not, the GEMS3K IPM result is reported as OK. The same applies when the Optima part stops without a result or ends at a higher G. 0 = off.
+   * - ``pa_HopNoProgTargets``
+     - 1 (on)
+     - HOP and SHP. The no-progress stop (``pa_IpmNoProgress``) of the GEMS3K IPM part also works with a pH or Eh target. 0 = off.
+   * - ``pa_HopPHAgree``
+     - 0.05 (on)
+     - HOP and SHP. An Optima result with an extreme pH is kept when the GEMS3K IPM result has a pH within this value. 0 = off.
+
+
+Activity models
+---------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 14 58
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``pa_SystemWaterMass``
+     - 1 (on)
+     - Aqueous models. The activity models use the molar mass of water from the system data, as the molalities do. 0 = the constant 18.01528 g/mol, as in versions before 5.4.
+   * - ``pa_DaviesWaterActivity``
+     - 1 (on)
+     - Davies aqueous model. The activity of water uses the term that agrees with the activity coefficients of the ions (Gibbs-Duhem). 0 = the term of versions before 5.4.
+   * - ``pa_SitMolalScale``
+     - 1 (on)
+     - SIT aqueous model. The activities of the dissolved species are on the molality scale, as in the NEA TDB guidelines and in the Pitzer model. 0 = the asymmetric convention of the other aqueous models, as in versions before 5.4.
+   * - ``pa_SitNeutralSelf``
+     - 1 (on)
+     - SIT aqueous model. A coefficient of a neutral species with itself is used, as in the Pitzer model. 0 = it is not used.
+   * - ``pa_SitWaterActivity``
+     - 1 (on)
+     - SIT aqueous model. The activity of water comes from the SIT osmotic coefficient, as in the NEA TDB guidelines. 0 = ideal water (mole fraction), as in versions before 5.4.
+
 
 Names with no effect
 --------------------
