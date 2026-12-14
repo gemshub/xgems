@@ -76,8 +76,14 @@ class TestLogFiles(unittest.TestCase):
         out, err, files, contents = run(NORMAL_SOLVE, QUIET_PROJECT)
         self.assertEqual(files, [])
 
+    def test_log_file_when_logging_is_on(self):
+        # the control for the next test: with default logging, this solve writes a message to a log file
+        out, err, files, contents = run(NORMAL_SOLVE)
+        self.assertNotEqual(files, [])
+
     def test_no_log_file_when_logging_is_off(self):
-        out, err, files, contents = run('xgems.update_loggers(False, "", 6)\n' + NORMAL_SOLVE, QUIET_PROJECT)
+        # the same solve as in the control: logging off, so no file may appear
+        out, err, files, contents = run('xgems.update_loggers(False, "", 6)\n' + NORMAL_SOLVE)
         self.assertEqual(files, [])
 
     def test_user_log_file_is_created_on_first_message_only(self):

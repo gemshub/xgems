@@ -172,15 +172,15 @@ link_directories(${CMAKE_BINARY_DIR}/lib)
 # Build the demos
 if(XGEMS_BUILD_DEMOS)
     add_subdirectory(demos)
-else()
-    add_subdirectory(demos EXCLUDE_FROM_ALL)
+elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/demos/CMakeLists.txt)
+    add_subdirectory(demos EXCLUDE_FROM_ALL)  # not in the sdist
 endif()
 
 # Build the docs
 if(XGEMS_BUILD_DOCS)
     add_subdirectory(docs)
-else()
-    add_subdirectory(docs EXCLUDE_FROM_ALL)
+elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/docs/CMakeLists.txt)
+    add_subdirectory(docs EXCLUDE_FROM_ALL)  # not in the sdist
 endif()
 
 # Build the tests
