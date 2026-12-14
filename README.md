@@ -90,6 +90,15 @@ conda install -c conda-forge xgems
 
 To get conda, install [Miniforge](https://conda-forge.org/download/).
 
+## Installation with pip
+
+```bash
+pip install xgems
+```
+
+The wheels contain GEMS3K with the Optima solver, ThermoFun and ChemicalFun.
+Wheels are available for Python 3.10 and later on Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64).
+
 ## Build from source
 
 Get the source code:
