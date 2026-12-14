@@ -250,8 +250,9 @@ Known limits
 * **Very little water.** Near the point where the water is gone, the modes can give different trace phases. Optima can need many more iterations.
   If the system uses all the water by design, set ``pa_OptimaDryOut = 1``. The result has no water phase, and the pH is 0.
   If ``aop`` or ``sop`` fails, set ``pa_OptimaAcceptRepair = 1`` and ``pa_GAS = 0.002``, or use ``aia`` or ``hop``.
-  For concentrated brines (Pitzer, EUNIQUAC or ELVIS water), both solvers keep a small amount of water at the start and then remove this limit
-  (``pa_OptimaDryTrapFloor``, ``pa_IpmBrineDryStart``). A solve then does not stop with almost no water.
+  For concentrated brines (Pitzer, EUNIQUAC or ELVIS water), ``pa_IpmBrineDryStart`` gives more water to a start with almost no water.
+  It changes only the start of a solve. ``pa_OptimaDryTrapFloor`` applies only when a cold Optima solve stops with almost no water.
+  Optima then solves again with a lower limit on water, and last without this limit. The result can still have almost no water.
 * **Redox level not fixed.** A system without a redox couple has defined energy and amounts, but no defined Eh. Eh can differ between runs and modes.
   Compare the energy and the phases, not the Eh. For a defined Eh, set ``pa_OptimaRedoxFree = 2`` (it aims at pe 4) or give an Eh target.
 * **Small input changes** can change the pH and the Eh. The phases and the energy do not change.
