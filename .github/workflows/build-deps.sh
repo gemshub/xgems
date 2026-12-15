@@ -88,16 +88,6 @@ strip_pdb_install() {  # strip_pdb_install <src-dir>
     's/install\s*\(\s*FILES\s+\$<TARGET_PDB_FILE:[^>]+>[^)]*\)//g'
 }
 
-# Two build fixes for ThermoFun 2.1.1 (in ThermoFun PR #114, not yet released). Both can run more than once.
-#  - windows.h defines near as an empty macro, so MSVC cannot compile a variable named near.
-#  - GCC 14 on aarch64 crashes when it compiles autodiff's abs() in the symbolic evaluator.
-patch_thermofun() {  # patch_thermofun <src-dir>
-  perl -pi -e 's/\bnear\b/similar/g' "$1/ThermoFun/Batch/RecordRules.cpp" "$1/ThermoFun/IO/V2/V2ReadMethods.cpp" \
-    "$1/ThermoFun/Model/Vocabulary.cpp"
-  perl -0pi -e 's/case Node::Op::Abs: return abs\(evaluate<S>\(\*node\.children\[0\], values\)\);/case Node::Op::Abs: { const S x = evaluate<S>(*node.children[0], values); return x < 0.0 ? S(-x) : x; }/' \
-    "$1/ThermoFun/Methods/Symbolic/SymbolicExpression.h"
-}
-
 # --- header-only libraries ---------------------------------------------------
 fetch "$EIGEN_URL" "$EIGEN_TAG" eigen
 build eigen -DBUILD_TESTING=OFF -DEIGEN_BUILD_DOC=OFF -DEIGEN_BUILD_PKGCONFIG=OFF
@@ -116,7 +106,6 @@ build chemicalfun -DBUILD_SHARED_LIBS=$FUN_SHARED -DCHEMICALFUN_BUILD_PYTHON=OFF
 
 fetch https://github.com/thermohub/thermofun.git "$THERMOFUN_REF" thermofun
 strip_pdb_install thermofun
-patch_thermofun thermofun
 build thermofun -DBUILD_SHARED_LIBS=$FUN_SHARED -DTFUN_BUILD_PYTHON=OFF -DTFUN_BUILD_TESTS=OFF
 
 # Optima is static on every OS: only GEMS3K uses it.
