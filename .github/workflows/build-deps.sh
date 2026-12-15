@@ -9,7 +9,7 @@ PREFIX="${XGEMS_DEPS_PREFIX:?set XGEMS_DEPS_PREFIX}"
 WORK="${XGEMS_DEPS_WORK:-$(mktemp -d)}"
 JOBS="${JOBS:-4}"
 
-# Pinned versions (edit here). A variable set in the environment wins.
+# Pinned versions (edit here), except ThermoFun and GEMS3K below. A variable set in the environment wins.
 EIGEN_TAG=3.4.0
 EIGEN_URL="${EIGEN_URL:-https://gitlab.com/libeigen/eigen.git}"
 JSON_TAG=v3.11.3
@@ -18,10 +18,20 @@ JSON_TAG=v3.11.3
 # internal compiler error in ThermoFun's autodiff code on aarch64 (see pyproject.toml).
 SPDLOG_TAG="${SPDLOG_TAG:-v1.15.3}"
 CHEMICALFUN_REF="${CHEMICALFUN_REF:-v0.1.13}"
-THERMOFUN_REF="${THERMOFUN_REF:-v2.1.1}"
 # The modified Optima of gemshub (branch optima_develop), the one GEMS3K 5.4 needs.
 OPTIMA_REF="${OPTIMA_REF:-088bdaf97b0892283d868f2d30936895adfb7ce2}"
-GEMS3K_REF="${GEMS3K_REF:-v5.4.0}"
+
+# GEMS3K and ThermoFun are built from their latest release (the highest tag of the form vX.Y.Z).
+# Set THERMOFUN_REF or GEMS3K_REF to a tag, a branch or a commit to use that instead.
+latest_release() {  # latest_release <git-url>
+  local tag
+  tag="$(git ls-remote --tags --refs "$1" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1)"
+  [[ -n "$tag" ]] || { echo "build-deps.sh: no release tag found in $1" >&2; exit 1; }
+  echo "$tag"
+}
+THERMOFUN_REF="${THERMOFUN_REF:-$(latest_release https://github.com/thermohub/thermofun.git)}"
+GEMS3K_REF="${GEMS3K_REF:-$(latest_release https://github.com/gemshub/GEMS3K.git)}"
+echo "build-deps.sh: ThermoFun $THERMOFUN_REF, GEMS3K $GEMS3K_REF, Optima $OPTIMA_REF"
 
 mkdir -p "$PREFIX" "$WORK"
 cd "$WORK"
