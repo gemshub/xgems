@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.16...4.2)
 
 # Set the name of the project
-project(xGEMS VERSION 2.3.1 LANGUAGES CXX)
+project(xGEMS VERSION 2.4.0 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
@@ -23,8 +23,8 @@ include(CondaAware)
 
 # Set the version of the project
 set(XGEMS_VERSION_MAJOR "2")
-set(XGEMS_VERSION_MINOR "3")
-set(XGEMS_VERSION_MICRO "1")
+set(XGEMS_VERSION_MINOR "4")
+set(XGEMS_VERSION_MICRO "0")
 set(XGEMS_VERSION "${XGEMS_VERSION_MAJOR}.${XGEMS_VERSION_MINOR}.${XGEMS_VERSION_MICRO}")
 
 # Set the output directories of the built libraries and binaries
@@ -141,9 +141,14 @@ if(XGEMS_USE_THERMOFUN MATCHES ON)
 endif()
 
 # Enable the Optima solver modes when the linked GEMS3K was built with Optima
-# (detected from the link interface of the imported GEMS3K target).
+# (detected from the link interface of the imported GEMS3K target; a static-only GEMS3K has only GEMS3K-static).
 if(TARGET GEMS3K::GEMS3K)
-  get_target_property(_g3k_link_libs GEMS3K::GEMS3K INTERFACE_LINK_LIBRARIES)
+  set(_g3k_target GEMS3K::GEMS3K)
+elseif(TARGET GEMS3K::GEMS3K-static)
+  set(_g3k_target GEMS3K::GEMS3K-static)
+endif()
+if(_g3k_target)
+  get_target_property(_g3k_link_libs ${_g3k_target} INTERFACE_LINK_LIBRARIES)
   if(_g3k_link_libs MATCHES "Optima")
     message(STATUS "GEMS3K has the Optima solver -- enabling AOP/SOP/ROP modes "
                    "and the native pH/Eh control conditions")
@@ -167,15 +172,15 @@ link_directories(${CMAKE_BINARY_DIR}/lib)
 # Build the demos
 if(XGEMS_BUILD_DEMOS)
     add_subdirectory(demos)
-else()
-    add_subdirectory(demos EXCLUDE_FROM_ALL)
+elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/demos/CMakeLists.txt)
+    add_subdirectory(demos EXCLUDE_FROM_ALL)  # not in the sdist
 endif()
 
 # Build the docs
 if(XGEMS_BUILD_DOCS)
     add_subdirectory(docs)
-else()
-    add_subdirectory(docs EXCLUDE_FROM_ALL)
+elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/docs/CMakeLists.txt)
+    add_subdirectory(docs EXCLUDE_FROM_ALL)  # not in the sdist
 endif()
 
 # Build the tests

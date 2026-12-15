@@ -13,6 +13,13 @@ endif()
 # Compile the C++ source code into object files
 add_library(XGEMS_OBJECT OBJECT ${HPP_FILES} ${CPP_FILES})
 
+# The sources take the compile settings of GEMS3K (for example NO_THERMOFUN, which changes the layout of TNode)
+if(TARGET GEMS3K::GEMS3K)
+    target_link_libraries(XGEMS_OBJECT PUBLIC GEMS3K::GEMS3K)
+elseif(TARGET GEMS3K::GEMS3K-static)
+    target_link_libraries(XGEMS_OBJECT PUBLIC GEMS3K::GEMS3K-static)
+endif()
+
 # Check if a shared library must be built
 if(XGEMS_BUILD_SHARED_LIBS)
     add_library(xGEMS SHARED $<TARGET_OBJECTS:XGEMS_OBJECT>)

@@ -206,8 +206,8 @@ Optima stops a solve that makes no progress and tries again. A failed warm calcu
      - Default
      - What it does and when to change it
    * - ``pa_OptimaTol``
-     - 1e-8
-     - Sets the convergence precision. A larger value gives less accuracy and more speed on large systems.
+     - 1e-6
+     - Sets how precisely Optima must converge in the Optima modes. A larger value gives less accuracy and more speed on large systems. An Optima call that serves the GEMS3K IPM solver uses ``pa_OptimaHelperTol`` (:doc:`expert_settings`). A project file from an earlier version can hold 1e-8.
    * - ``pa_OptimaMaxSeconds``
      - 0 (off)
      - Sets the time limit (seconds) for one Optima solve. The results then depend on the speed of the computer. The limit starts again for each try and each rescue step.
@@ -250,14 +250,20 @@ Known limits
 * **Very little water.** Near the point where the water is gone, the modes can give different trace phases. Optima can need many more iterations.
   If the system uses all the water by design, set ``pa_OptimaDryOut = 1``. The result has no water phase, and the pH is 0.
   If ``aop`` or ``sop`` fails, set ``pa_OptimaAcceptRepair = 1`` and ``pa_GAS = 0.002``, or use ``aia`` or ``hop``.
+  For concentrated brines (Pitzer, EUNIQUAC or ELVIS water), ``pa_IpmBrineDryStart`` gives more water to a start with almost no water.
+  It changes only the start of a solve. ``pa_OptimaDryTrapFloor`` applies only when a cold Optima solve stops with almost no water.
+  Optima then solves again with a lower limit on water, and last without this limit. The result can still have almost no water.
 * **Redox level not fixed.** A system without a redox couple has defined energy and amounts, but no defined Eh. Eh can differ between runs and modes.
   Compare the energy and the phases, not the Eh. For a defined Eh, set ``pa_OptimaRedoxFree = 2`` (it aims at pe 4) or give an Eh target.
 * **Small input changes** can change the pH and the Eh. The phases and the energy do not change.
+* **No water and no redox couple.** If O2 is a gas species, the solvers fix the O2 fugacity at 1e-20 bar (``pa_NoWaterLogO2`` = -20).
+  Set a different value in the project file if your system needs a different redox level.
 * **No free water solution** (very dry systems). The pH, the Eh and the ionic strength have no meaning. They can differ much between solvers. The phases are correct.
 * **Trace elements.** In a few cases the relative mass balance of trace elements is not good in the Optima modes. The energy and the main elements are exact.
 * **Trace elements below the species floors.** The floor amounts of the species of a trace element can add up to more than the amount of the element.
   An Optima call can then stay BAD, and the rescue cannot solve it. Use ``aia`` or ``hop``, or raise ``min_amount`` (see :doc:`advanced_usage`).
-* **Solid solutions near a miscibility gap, and twin phases,** need many more iterations. The labels of twin phases can change between modes. The energy is the same.
+* **Solid solutions near a miscibility gap, and twin phases,** need many more iterations. Both solvers put the composition of a twin phase into the copy
+  whose major end-members fit it best (``pa_OptimaTwinLabel``, ``pa_IpmTwinLabel``). The labels can still differ between modes. The energy is the same.
 * **GEMS3K IPM solver iteration counts** change on many systems when the input changes by a very small amount. The result does not change.
 * **Trace phases.** The GEMS3K IPM solver can leave out a phase that is a little supersaturated. If GEMS3K has Optima, it finishes such results with Optima (``pa_NativeOptimaFinish``).
 * **A warm ``sia`` sequence** can keep phases that are no longer stable after a phase boundary. Use ``aop`` or ``sop``.

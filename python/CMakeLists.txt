@@ -5,6 +5,16 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/pyproject.toml.in ${CMAKE_CURRENT_BIN
 
 add_subdirectory(src/xgems)
 
+# A wheel build (scikit-build-core, pyproject.toml at the top folder) installs the module and its
+# Python files straight into the wheel; pip below is not used.
+if(SKBUILD)
+    install(TARGETS PyxGEMS LIBRARY DESTINATION xgems COMPONENT python
+                            RUNTIME DESTINATION xgems COMPONENT python)
+    install(FILES src/xgems/__init__.py src/xgems/PyxGEMS.pyi src/xgems/py.typed
+            DESTINATION xgems COMPONENT python)
+    return()
+endif()
+
 # Install where the python package is installed to CMAKE_INSTALL_PREFIX if not given
 if(NOT DEFINED XGEMS_PYTHON_INSTALL_PREFIX)
 
