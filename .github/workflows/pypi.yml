@@ -40,7 +40,7 @@ jobs:
           - {name: macos-x86_64,  os: macos-15-intel}
           - {name: windows-amd64, os: windows-latest}
     env:
-      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      MACOSX_DEPLOYMENT_TARGET: "13.3"
       GEMS3K_REF: ${{ vars.GEMS3K_REF }}
       OPTIMA_REF: ${{ vars.OPTIMA_REF }}
     steps:
