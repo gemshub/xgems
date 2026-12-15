@@ -1,6 +1,7 @@
 # xGEMS
 
 [![Conda-Forge](https://img.shields.io/conda/vn/conda-forge/xgems?style=for-the-badge&logo=conda-forge)](https://anaconda.org/conda-forge/xgems)
+[![PyPI](https://img.shields.io/pypi/v/xgems?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/xgems/)
 [![Docs](https://img.shields.io/readthedocs/xgems?style=for-the-badge)](https://xgems.readthedocs.io)
 [![Binder](https://img.shields.io/badge/try%20it-binder-579ACA?style=for-the-badge)](https://mybinder.org/v2/gh/gemshub/xgems-jupyter/main?urlpath=lab/tree/how-to-use-xgems-examples.ipynb)
 
@@ -98,6 +99,23 @@ pip install xgems
 
 The wheels contain GEMS3K with the Optima solver, ThermoFun and ChemicalFun.
 Wheels are available for Python 3.10 and later on Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64).
+
+## Installation with pip
+
+```bash
+pip install xgems
+```
+
+The package is on [PyPI](https://pypi.org/project/xgems/). It has the Optima solver built in.
+Use a virtual environment (`python -m venv xgems-env`).
+
+| System | Wheel |
+|---|---|
+| Windows | x86_64 |
+| macOS 14 or later | Apple silicon and Intel |
+| Linux | x86_64 and aarch64 |
+
+The wheels are for Python 3.10 to 3.15. On other systems, use conda or build from source.
 
 ## Build from source
 
