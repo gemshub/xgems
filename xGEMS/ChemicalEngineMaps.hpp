@@ -288,6 +288,8 @@ public:
     /**
      * @brief Writes the current DBR to a file (key-value format).
      *
+     * The temperature, pressure and composition are the current input; the results are those of the last calculation.
+     *
      * @param filename Path to the output DBR file.
      *
      * @code
@@ -298,6 +300,8 @@ public:
 
     /**
      * @brief Returns the current DBR as a JSON string.
+     *
+     * The temperature, pressure and composition are the current input; the results are those of the last calculation.
      *
      * @return (std::string) JSON representation of the current system state.
      *

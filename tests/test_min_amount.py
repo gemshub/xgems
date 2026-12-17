@@ -50,6 +50,33 @@ class TestDefaultMinAmount(unittest.TestCase):
         self.assertEqual(engine.bulk_composition["Ca"], 1e-11)
 
 
+class TestWriteInputBeforeCalculation(unittest.TestCase):
+    """A DBR written after a change of the input and before the calculation holds the new input."""
+
+    def check(self, write, read):
+        engine = ChemicalEngineDicts(PROJECT)
+        new = dict(engine.bulk_composition)
+        new["Ca"] = 2.0 * new["Ca"] + 1e-3
+        engine.set_bulk_composition(new)
+        self.assertTrue(engine.setPT(engine.pressure, engine.temperature))
+        other = ChemicalEngineDicts(PROJECT)
+        read(other, write(engine))
+        for element, amount in new.items():
+            self.assertAlmostEqual(other.bulk_composition[element], amount, delta=1e-12 * max(1.0, abs(amount)))
+
+    def test_json_string(self):
+        self.check(lambda e: e.writeDbrToJsonString(), lambda e, text: e.readDbrFromJsonString(text))
+
+    def test_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "input-dbr.dat")
+
+            def write(engine):
+                engine.writeDbrToFile(path)
+                return path
+            self.check(write, lambda e, name: e.readDbrFromFile(name))
+
+
 @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
 class TestFloorWarning(unittest.TestCase):
 

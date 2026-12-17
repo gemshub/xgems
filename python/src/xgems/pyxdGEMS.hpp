@@ -587,6 +587,7 @@ Mirrors ``ChemicalEngine.readDbrFromJsonString(dbr_json)``.
                  py::arg("filename"),
              R"doc(
 Writes the current DBR to a file.
+The temperature, pressure and composition in the file are the current input. The results are those of the last calculation.
 
 Mirrors ``ChemicalEngine.writeDbrToFile(filename)``.
 
@@ -601,6 +602,7 @@ Mirrors ``ChemicalEngine.writeDbrToFile(filename)``.
             .def("writeDbrToJsonString", &ChemicalEngineMaps::writeDbrToJsonString,
              R"doc(
 Returns the current DBR as a JSON string.
+The temperature, pressure and composition in the string are the current input. The results are those of the last calculation.
 
 Mirrors ``ChemicalEngine.writeDbrToJsonString()``.
 

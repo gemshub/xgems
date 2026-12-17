@@ -234,9 +234,20 @@ auto ChemicalEngineMaps::readDbrFromJsonString(std::string dbr_json) -> void
     b_amounts = gem.elementAmounts();
 }
 
-auto ChemicalEngineMaps::writeDbrToFile(std::string filename) -> void { gem.writeDbrToFile(filename); }
+// The file gets the current input (T, P, composition), also when it was changed after the last calculation.
+auto ChemicalEngineMaps::writeDbrToFile(std::string filename) -> void
+{
+    gem.setPT(P, T);
+    gem.setB(b_amounts);
+    gem.writeDbrToFile(filename);
+}
 
-auto ChemicalEngineMaps::writeDbrToJsonString() -> const std::string { return gem.writeDbrToJsonString(); }
+auto ChemicalEngineMaps::writeDbrToJsonString() -> const std::string
+{
+    gem.setPT(P, T);
+    gem.setB(b_amounts);
+    return gem.writeDbrToJsonString();
+}
 
 auto ChemicalEngineMaps::clear_vector(Vector& bb, double min_amount) -> void
 {
