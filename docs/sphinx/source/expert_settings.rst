@@ -215,7 +215,7 @@ First solve and cold start (Optima)
      - 50
      - Optima, cold start. The system has no aqueous phase and two non-ideal solid solutions with the same end-members. The first solve stops at this step for the test of ``pa_OptimaStallReseed``. 0 = off. Use it only with ``pa_OptimaStallReseed`` on.
    * - ``pa_OptimaFloorFit``
-     - 1e-13 (on)
+     - 1e-14 (on)
      - An element can have less material than its species need at the floor amount. Then Optima lowers the floor so that all these species fit in the mass-balance tolerance of that element. The floor does not go below this value. A floor that is already lower stays as it is.
    * - ``pa_OptimaNetDefer``
      - 1
