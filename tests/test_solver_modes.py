@@ -43,6 +43,26 @@ class TestSolverModes(unittest.TestCase):
         self.assertEqual(self.solve("sia"), OK["aia"])
         self.assertEqual(self.solve("sia"), OK["sia"])
 
+    def test_new_engine_starts_from_a_solved_engine(self):
+        """A new engine that reads the result of a solved engine runs its first warm call warm, with the same result."""
+        modes = ("sia", "sop", "shp") if OPTIMA else ("sia",)
+        for mode in modes:
+            with self.subTest(mode=mode):
+                self.engine = ChemicalEngine(PROJECT)
+                self.solve(mode)
+                G = self.engine.systemGibbsEnergy()
+                other = ChemicalEngine(PROJECT)
+                other.setSolverMode(mode)
+                other.startFromDbrJsonString(self.engine.writeDbrToJsonString())
+                self.assertEqual(other.equilibrate(self.T, self.P, self.b.copy()), OK[mode])
+                self.assertAlmostEqual(other.systemGibbsEnergy(), G, delta=1e-9 * abs(G))
+
+    def test_cold_mode_ignores_the_start_from_a_dbr(self):
+        self.solve("sia")
+        other = ChemicalEngine(PROJECT)
+        other.startFromDbrJsonString(self.engine.writeDbrToJsonString())
+        self.assertEqual(other.equilibrate(self.T, self.P, self.b.copy()), OK["aia"])
+
     def test_ipm_modes(self):
         for mode in ("aia", "sia"):
             with self.subTest(mode=mode):

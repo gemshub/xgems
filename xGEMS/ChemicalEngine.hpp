@@ -323,6 +323,24 @@ class Material;
     auto writeDbrToJsonString() -> const std::string;
 
     /**
+     * @brief Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
+     *
+     * Use it to give a new engine the result of an engine that solved the same or a similar composition.
+     * A new engine then does not need a cold start.
+     * The next calculation in a warm mode (sia, sop, shp) starts from the species amounts of this DBR.
+     * A cold mode (aia, aop, hop) ignores this start.
+     *
+     * @param dbr_json JSON string from writeDbrToJsonString() of a solved engine.
+     *
+     * @code
+     * // Example: start a new engine from the result of a solved engine.
+     * other.startFromDbrJsonString(engine.writeDbrToJsonString());
+     * other.equilibrate(T, P, b);
+     * @endcode
+     */
+    auto startFromDbrJsonString(std::string dbr_json) -> void;
+
+    /**
      * @brief Returns the number of elements in the system.
      *
      * @return (Index) Total number of elements.
