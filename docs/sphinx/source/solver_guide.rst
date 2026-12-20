@@ -77,6 +77,8 @@ A warm start costs less. A warm mode on a new engine runs as a cold start for th
 To prevent this, give the new engine the result of a solved engine with
 ``engine.startFromDbrJsonString(solved.writeDbrToJsonString())``.
 The first warm call then starts from that result.
+You can also make the new engine as a copy of a solved engine: ``ChemicalEngine(solved)``.
+The copy reads no files. Its first warm call gives the same result as the next call of the solved engine.
 
 If Optima fails, the mode ``hop`` keeps the GEMS3K IPM result. Thus ``hop`` is not worse than ``aia``.
 
