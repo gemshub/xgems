@@ -5,6 +5,7 @@ file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/test_solver_modes.py" DESTINATION "${CMAK
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/test_logging.py" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/test_min_amount.py" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/test_failure_report.py" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/")
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/test_engine_copy.py" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/")
 
 enable_testing()
 
@@ -22,3 +23,6 @@ COMMAND ${Python3_EXECUTABLE} "-m" "unittest" "-v" test_min_amount.py)
 
 add_test(NAME test_failure_report
 COMMAND ${Python3_EXECUTABLE} "-m" "unittest" "-v" test_failure_report.py)
+
+add_test(NAME test_engine_copy
+COMMAND ${Python3_EXECUTABLE} "-m" "unittest" "-v" test_engine_copy.py)
