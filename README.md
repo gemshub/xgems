@@ -57,9 +57,19 @@ no installation needed.
   for example in reactive transport.
 * Target pH and Eh: the solver finds the acid, base or electrons that give the target.
 * A failed calculation is tried again in steps before xGEMS reports it.
+* Many engines: a new engine can start from the result of a solved engine, as a copy or from the text of the result.
 * Results by name: amounts, activities, saturation indices, volumes, masses and thermodynamic properties of
   species, phases and the system.
 * Use from Python or C++, or link the library into a transport code.
+
+## What is new in 2.5.0
+
+* A new engine can be a copy of a solved engine (`ChemicalEngine(solved)`, `copy.copy`, `copy.deepcopy`), or start
+  from the result of a solved engine (`startFromDbrJsonString`). Its first warm call does not run cold.
+* `writeDbrToFile` and `writeDbrToJsonString` write the current temperature, pressure and composition, also before
+  the first calculation.
+* Needs GEMS3K 5.4.3: warm Optima calls are faster, and the text of a result holds each number exactly.
+  The new GEMS3K settings are in the expert settings page.
 
 ## Solver modes
 

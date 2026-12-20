@@ -81,6 +81,15 @@ Finish and acceptance of a result (Optima)
    * - ``pa_OptimaHelperTol``
      - 1e-8 (on)
      - An Optima call that serves the GEMS3K IPM solver (its finish, its rescue, the Optima leg of HOP and SHP) converges at least to this tolerance, also when ``pa_OptimaTol`` is larger. The value 0 uses ``pa_OptimaTol`` for all Optima calls.
+   * - ``pa_OptimaKeepMassCheck``
+     - 1 (on)
+     - An Optima answer replaces the answer of the GEMS3K IPM solver (its finish, the Optima leg of HOP and SHP) only if it keeps the mass balance. An answer fails when an element is outside its tolerance and further outside than in the IPM answer. The IPM answer is then kept. 0 = off: a lower G is enough.
+   * - ``pa_OptimaRescaleRepair``
+     - 1 (on)
+     - Optima, return to external units (``pa_DG``). When this step alone puts an element just outside its balance tolerance, by rounding, the amounts are projected back onto the element totals. 0 = off.
+   * - ``pa_OptimaReuse``
+     - 1 (on)
+     - Optima. A second update at the same amounts keeps the results of the first update. The answer is the same bit by bit. 0 = off.
 
 
 Line search and curvature (Optima)
@@ -144,6 +153,9 @@ Line search and curvature (Optima)
    * - ``pa_OptimaSolutionSecant``
      - 1 (on)
      - Optima solver. An end-member near zero in a solid solution with exact derivatives gets its Hessian column from the model of its phase only. A full activity calculation is not used for it. 0 = off.
+   * - ``pa_OptimaLSWarm``
+     - 1 (on)
+     - Optima, plain warm call (SOP). 1 = the line search (``pa_OptimaLineSearch``) also runs on these calls. 0 = it does not: this saves evaluations when each call changes little, as in transport steps, but gives wrong answers when a call changes much, as in a phase-diagram sweep. Cold calls, trial calls and the Optima legs that start from the GEMS3K IPM solver keep the line search.
 
 
 First solve and cold start (Optima)
@@ -222,6 +234,24 @@ First solve and cold start (Optima)
      - Optima part of an AIA or SIA call in a system without an aqueous phase. The last solve after a stall runs only in a second try of the call. The second try runs only when the call fails. 0 = off.
 
 
+Warm start (Optima)
+-------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 14 58
+
+   * - Setting
+     - Default
+     - What it does
+   * - ``pa_OptimaWarmFloorPin``
+     - 10 (on)
+     - Optima, warm start. A species that fell since the last warm call starts exactly at the floor when its last amount was at most this many times its floor amount. A species with more keeps its last amount. 0 = off.
+   * - ``pa_OptimaWarmFloorPinSteady``
+     - 3 (on)
+     - Optima, warm start after an earlier warm call. A species that did not fall since then starts at the floor only when its last amount was at most this many times its floor amount. A steady trace species keeps its amount better than one that is moved to the floor. A first warm call, and a falling species, use ``pa_OptimaWarmFloorPin``. A value equal to ``pa_OptimaWarmFloorPin`` treats all species the same.
+
+
 Stop rules (Optima)
 -------------------
 
@@ -265,6 +295,9 @@ Stop rules (Optima)
    * - ``pa_OptimaStallNetFloor``
      - 1000
      - Optima. The smallest step limit of the last solve after a stall. ``pa_OptimaStallNetFactor`` sets the limit as a multiple of the stall step.
+   * - ``pa_OptimaTailRepair``
+     - 1 (on)
+     - Optima modes. After the solver stops a slow end of the iterations, it can correct the mass balance of an answer that it accepts. With 1, this correction stays possible also in the solves that follow. 0 = only in the same solve.
 
 
 Water (Optima)
@@ -452,6 +485,22 @@ GEMS3K IPM solver
    * - ``pa_WarmFloorSeed``
      - 2 (on)
      - GEMS3K IPM solver, warm start after an Optima result. Optima gives 0 to some absent species. The warm start gives these species their floor amount again. 2 = a pure phase far from saturation (stability index -1 or lower) starts at 0. 1 = all these species get their floor amount. 0 = no species gets it.
+   * - ``pa_IpmColdAbsent``
+     - 1 (on)
+     - After a cold GEMS3K IPM calculation (AIA) that ends OK, the solver checks each absent solid solution with its exact stability index. If a phase should form, Optima tries the answer once with that phase. The solver keeps the result with the lower G. This check uses the step of ``pa_OptimaTpdReseed``. 0 = off.
+   * - ``pa_PhaseSmoothingMin``
+     - 1e-7
+     - The GEMS3K IPM solver smooths a change of a chemical potential term only when the change is at least this value. This limit is for the solid and melt solutions. A solid solution can swing between iterations by small changes. A smaller limit smooths these changes too.
+   * - ``pa_AqSmoothingMin``
+     - 1e-5
+     - The same limit for the aqueous, sorption and polyelectrolyte phases.
+   * - ``pa_PhaseSmoothingNear``
+     - 1e-4
+     - ``pa_PhaseSmoothingMin`` acts only when the convergence criterion is below this value. Before that, the solver uses the limit of ``pa_AqSmoothingMin``. 0 = ``pa_PhaseSmoothingMin`` acts always.
+   * - ``pa_PhaseSmoothingFlips``
+     - 3
+     - ``pa_PhaseSmoothingMin`` acts on a species only after the change of its term changed sign this number of times in a row. A change in one direction is not smoothed. 0 = no such condition.
+
 
 Hybrid modes (HOP, SHP)
 -----------------------
