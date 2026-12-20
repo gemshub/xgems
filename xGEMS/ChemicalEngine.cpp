@@ -117,13 +117,30 @@ namespace xGEMS
         failureNotifier() = std::move(notifier);
     }
 
+    /// A unique_ptr whose copy holds a copy of the object
+    template<typename T>
+    struct CopyablePtr : std::unique_ptr<T>
+    {
+        using std::unique_ptr<T>::unique_ptr;
+        CopyablePtr() = default;
+        CopyablePtr(CopyablePtr&&) = default;
+        CopyablePtr& operator=(CopyablePtr&&) = default;
+        CopyablePtr(const CopyablePtr& other)
+            : std::unique_ptr<T>(other ? std::make_unique<T>(*other) : nullptr) {}
+        CopyablePtr& operator=(const CopyablePtr& other)
+        {
+            this->reset(other ? new T(*other) : nullptr);
+            return *this;
+        }
+    };
+
     struct ChemicalEngine::Impl
     {
         /// The next warm calculation starts from the species amounts of the DBR read last
         bool start_from_dbr = false;
 
         /// The TNode instance from ChemicalEngine
-        std::unique_ptr<TNode> node;
+        CopyablePtr<TNode> node;
 
         /// The options for ChemicalEngine
         ChemicalEngineOptions options;
@@ -220,6 +237,11 @@ namespace xGEMS
         : pimpl(new Impl())
     {
         initialize(filename);
+    }
+
+    ChemicalEngine::ChemicalEngine(const ChemicalEngine& other)
+        : pimpl(new Impl(*other.pimpl))
+    {
     }
 
     ChemicalEngine::~ChemicalEngine()

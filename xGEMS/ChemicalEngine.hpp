@@ -210,8 +210,19 @@ class Material;
      */
     virtual ~ChemicalEngine();
 
-    /// @brief Deleted copy constructor.
-    ChemicalEngine(const ChemicalEngine &other) = delete;
+    /**
+     * @brief Constructs a copy of another engine.
+     *
+     * The copy has its own chemical system, settings and last result, without reading any file.
+     * A warm calculation of the copy starts from the last result of the other engine.
+     *
+     * @code
+     * xGEMS::ChemicalEngine engine("my-system-dat.lst");
+     * engine.equilibrate(T, P, b);
+     * xGEMS::ChemicalEngine cell(engine);
+     * @endcode
+     */
+    ChemicalEngine(const ChemicalEngine &other);
 
     /// @brief Deleted assignment operator.
     auto operator=(ChemicalEngine other) -> ChemicalEngine & = delete;
