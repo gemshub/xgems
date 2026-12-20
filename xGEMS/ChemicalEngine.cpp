@@ -48,6 +48,16 @@ namespace xGEMS
             return s;
         }
 
+        /// True when a warm calculation must start from the amounts of a DBR that was read before.
+        /// The request is used once: the flag is reset here.
+        auto takeDbrStart( bool& flag, long int status ) -> bool
+        {
+            const bool warm = status == NEED_GEM_SIA || status == NEED_GEM_SOP || status == NEED_GEM_SHP;
+            const bool start = flag && warm;
+            flag = false;
+            return start;
+        }
+
         /// NodeStatusCH value for a solver mode. `warmstart` turns "aia" into "sia", "aop"
         /// into "sop" and "hop" into "shp".
         auto nodeStatusFor( const std::string& mode, bool warmstart ) -> long int
@@ -107,10 +117,30 @@ namespace xGEMS
         failureNotifier() = std::move(notifier);
     }
 
+    /// A unique_ptr whose copy holds a copy of the object
+    template<typename T>
+    struct CopyablePtr : std::unique_ptr<T>
+    {
+        using std::unique_ptr<T>::unique_ptr;
+        CopyablePtr() = default;
+        CopyablePtr(CopyablePtr&&) = default;
+        CopyablePtr& operator=(CopyablePtr&&) = default;
+        CopyablePtr(const CopyablePtr& other)
+            : std::unique_ptr<T>(other ? std::make_unique<T>(*other) : nullptr) {}
+        CopyablePtr& operator=(const CopyablePtr& other)
+        {
+            this->reset(other ? new T(*other) : nullptr);
+            return *this;
+        }
+    };
+
     struct ChemicalEngine::Impl
     {
+        /// The next warm calculation starts from the species amounts of the DBR read last
+        bool start_from_dbr = false;
+
         /// The TNode instance from ChemicalEngine
-        std::unique_ptr<TNode> node;
+        CopyablePtr<TNode> node;
 
         /// The options for ChemicalEngine
         ChemicalEngineOptions options;
@@ -207,6 +237,11 @@ namespace xGEMS
         : pimpl(new Impl())
     {
         initialize(filename);
+    }
+
+    ChemicalEngine::ChemicalEngine(const ChemicalEngine& other)
+        : pimpl(new Impl(*other.pimpl))
+    {
     }
 
     ChemicalEngine::~ChemicalEngine()
@@ -359,6 +394,12 @@ namespace xGEMS
                                      "Check the code.");
 
         return dbr_json;
+    }
+
+    auto ChemicalEngine::startFromDbrJsonString(std::string dbr_json) -> void
+    {
+        readDbrFromJsonString(dbr_json);
+        pimpl->start_from_dbr = true;
     }
 
     auto ChemicalEngine::numElements() const -> Index
@@ -740,7 +781,7 @@ namespace xGEMS
         // Solve the equilibrium problem with gems
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
-        auto valueOutputGem = pimpl->node->GEM_run(false);
+        auto valueOutputGem = pimpl->node->GEM_run( takeDbrStart( pimpl->start_from_dbr, pimpl->node->pCNode()->NodeStatusCH ) );
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
@@ -771,7 +812,7 @@ namespace xGEMS
         // Solve the equilibrium problem with gems
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
-        auto valueOutputGem = pimpl->node->GEM_run(false);
+        auto valueOutputGem = pimpl->node->GEM_run( takeDbrStart( pimpl->start_from_dbr, pimpl->node->pCNode()->NodeStatusCH ) );
 
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();

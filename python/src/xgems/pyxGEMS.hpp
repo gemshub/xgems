@@ -184,6 +184,27 @@ Attributes:
   
       engine = ChemicalEngine("my-system-dat.lst")
   )doc")
+        .def(py::init<const ChemicalEngine&>(), py::arg("other"),
+             R"doc(
+  Constructs a copy of another engine.
+
+  The copy has its own chemical system, settings and last result, without reading any file.
+  A warm calculation of the copy starts from the last result of the other engine.
+  ``copy.copy(engine)`` and ``copy.deepcopy(engine)`` make the same copy.
+
+  :param ChemicalEngine other: The engine to copy.
+
+  **Example:**
+
+  .. code-block:: python
+
+      engine = ChemicalEngine("my-system-dat.lst")
+      engine.equilibrate(T, P, b)
+      cells = [ChemicalEngine(engine) for _ in range(100)]
+  )doc")
+        .def("__copy__", [](const ChemicalEngine& self) { return new ChemicalEngine(self); })
+        .def("__deepcopy__", [](const ChemicalEngine& self, py::dict) { return new ChemicalEngine(self); },
+             py::arg("memo"))
         .def("initialize", &ChemicalEngine::initialize, py::arg("filename"),
              R"doc(
   Initializes the ChemicalEngine from a GEM-Selektor project file.
@@ -260,6 +281,26 @@ Attributes:
   
       json_state = engine.writeDbrToJsonString()
       print(json_state)
+  )doc")
+        .def("startFromDbrJsonString", &ChemicalEngine::startFromDbrJsonString, py::arg("dbr_json"),
+             R"doc(
+  Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
+
+  Use it to give a new engine the result of an engine that solved the same or a similar composition.
+  A new engine then does not need a cold start.
+  The next calculation in a warm mode (``sia``, ``sop``, ``shp``) starts from the species amounts of this DBR.
+  A cold mode (``aia``, ``aop``, ``hop``) ignores this start.
+
+  :param str dbr_json: JSON string from :py:meth:`writeDbrToJsonString` of a solved engine.
+
+  **Example:**
+
+  .. code-block:: python
+
+      other = ChemicalEngine("my-system-dat.lst")
+      other.setSolverMode("sia")
+      other.startFromDbrJsonString(engine.writeDbrToJsonString())
+      other.equilibrate(T, P, b)
   )doc")
         .def("numElements", &ChemicalEngine::numElements,
              R"doc(

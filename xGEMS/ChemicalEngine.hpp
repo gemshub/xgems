@@ -210,8 +210,19 @@ class Material;
      */
     virtual ~ChemicalEngine();
 
-    /// @brief Deleted copy constructor.
-    ChemicalEngine(const ChemicalEngine &other) = delete;
+    /**
+     * @brief Constructs a copy of another engine.
+     *
+     * The copy has its own chemical system, settings and last result, without reading any file.
+     * A warm calculation of the copy starts from the last result of the other engine.
+     *
+     * @code
+     * xGEMS::ChemicalEngine engine("my-system-dat.lst");
+     * engine.equilibrate(T, P, b);
+     * xGEMS::ChemicalEngine cell(engine);
+     * @endcode
+     */
+    ChemicalEngine(const ChemicalEngine &other);
 
     /// @brief Deleted assignment operator.
     auto operator=(ChemicalEngine other) -> ChemicalEngine & = delete;
@@ -321,6 +332,24 @@ class Material;
      * @endcode
      */
     auto writeDbrToJsonString() -> const std::string;
+
+    /**
+     * @brief Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
+     *
+     * Use it to give a new engine the result of an engine that solved the same or a similar composition.
+     * A new engine then does not need a cold start.
+     * The next calculation in a warm mode (sia, sop, shp) starts from the species amounts of this DBR.
+     * A cold mode (aia, aop, hop) ignores this start.
+     *
+     * @param dbr_json JSON string from writeDbrToJsonString() of a solved engine.
+     *
+     * @code
+     * // Example: start a new engine from the result of a solved engine.
+     * other.startFromDbrJsonString(engine.writeDbrToJsonString());
+     * other.equilibrate(T, P, b);
+     * @endcode
+     */
+    auto startFromDbrJsonString(std::string dbr_json) -> void;
 
     /**
      * @brief Returns the number of elements in the system.
