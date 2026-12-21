@@ -33,6 +33,12 @@ def fail(n):
         warnings.simplefilter("always")
         status = [engine.equilibrate(T, P, bad.copy()) for _ in range(n)]
     return status, [str(x.message) for x in w if issubclass(x.category, RuntimeWarning)]
+def categories(n):
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        for _ in range(n):
+            engine.equilibrate(T, P, bad.copy())
+    return [x.category for x in w]
 """
 
 
@@ -69,12 +75,21 @@ class TestFailureReport(unittest.TestCase):
             status, msgs = fail(4)
             print("NWARN", len(msgs))
             print("NOTICE", "later failures are not shown" in msgs[-1])
+            print("SWITCH", "set_failure_report(False)" in msgs[-1])
             print("KEPT", engine.failureReport() != "")
             """)
         self.assertIn("NWARN 3", out)
         self.assertIn("NOTICE True", out)
+        self.assertIn("SWITCH True", out)
         self.assertIn("KEPT True", out)
         self.assertFalse(any(f.startswith("gems3k-failure") for f in files), files)
+
+    def test_warning_class(self):
+        out, _ = run_case("""
+            cats = categories(1)
+            print("CLASS", cats == [xgems.FailureWarning], issubclass(xgems.FailureWarning, RuntimeWarning))
+            """)
+        self.assertIn("CLASS True True", out)
 
     def test_report_bad_argument(self):
         out, files = run_case("""

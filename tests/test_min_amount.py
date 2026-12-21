@@ -12,6 +12,7 @@ import textwrap
 import unittest
 import warnings
 
+import xgems
 from xgems import ChemicalEngine, ChemicalEngineDicts, Material
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,6 +158,8 @@ class TestTemperatureInput(unittest.TestCase):
             "xgems.set_table_warning(True); engine.setPT(P, 311.85)": 1,
             "engine.setPT(P, 311.85); copy.copy(engine).equilibrate(311.85, P, b)": 1,
             f"e = xgems.ChemicalEngineDicts({THERMOFUN_PROJECT!r}); e.T = 311.85; e.reequilibrate()": 1,
+            # a second engine: the warning is shown once in the process, and logged once for each engine
+            f"e = xgems.ChemicalEngine({THERMOFUN_PROJECT!r}); engine.setPT(P, 311.85); e.setPT(P, 311.85)": (1, 2),
         }
         for calls, expected in cases.items():
             with self.subTest(calls=calls), tempfile.TemporaryDirectory() as folder:
@@ -168,15 +171,17 @@ class TestTemperatureInput(unittest.TestCase):
                 if os.path.exists(path):
                     with open(path) as f:
                         log = f.read()
-                self.assertEqual(proc.stderr.count("RuntimeWarning"), expected, proc.stderr)
-                self.assertEqual(log.count("is not in the exported table (T 298.15 K, P 100000 Pa)"), expected, log)
+                shown, logged = expected if isinstance(expected, tuple) else (expected, expected)
+                self.assertEqual(proc.stderr.count("TableWarning"), shown, proc.stderr)
+                self.assertEqual(log.count("is not in the exported table (T 298.15 K, P 100000 Pa)"), logged, log)
 
     @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
     def test_python_warning_outside_the_table(self):
-        """The warning is also a Python RuntimeWarning, once for each engine."""
+        """The warning is also a Python TableWarning (a RuntimeWarning), once in the process."""
         for kind in (ChemicalEngine, ChemicalEngineDicts):
             with self.subTest(kind=kind.__name__), warnings.catch_warnings(record=True) as shown:
                 warnings.simplefilter("always")
+                xgems.set_table_warning(True)   # an earlier test can have shown it in this process
                 engine = kind(THERMOFUN_PROJECT)
                 engine.setPT(1e5, 298.15)
                 engine.reequilibrate()
@@ -185,12 +190,19 @@ class TestTemperatureInput(unittest.TestCase):
                 engine.setPT(1e5, 312.85)
                 engine.reequilibrate()
                 self.assertEqual(len(shown), 1)
-                self.assertIs(shown[0].category, RuntimeWarning)
+                self.assertIs(shown[0].category, xgems.TableWarning)
+                self.assertTrue(issubclass(xgems.TableWarning, RuntimeWarning))
                 self.assertIn("is not in the exported table", str(shown[0].message))
+                self.assertIn("set_table_warning(False)", str(shown[0].message))
+                # another engine in the same process: no second warning
+                other = kind(THERMOFUN_PROJECT)
+                other.setPT(1e5, 311.85)
+                self.assertEqual(len(shown), 1)
 
     @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
     def test_python_warning_as_an_error(self):
         """With warnings as errors, each call outside the table raises and leaves the temperature unchanged."""
+        xgems.set_table_warning(True)   # an earlier test can have shown it in this process
         engine = ChemicalEngine(THERMOFUN_PROJECT)
         T = engine.temperature()
         with warnings.catch_warnings():
@@ -274,22 +286,33 @@ class TestFloorWarning(unittest.TestCase):
     material.min_amount = 1e-17
     for T in (298.15, 299.15):
         engine.equilibrate(T, 1e5, material)
+    other = ChemicalEngineDicts({project!r})
+    other.setSolverMode("aop")
+    other.equilibrate(298.15, 1e5, material)
+    {after}
     """
 
-    def python_floor_warnings(self, setting):
+    def python_floor_warnings(self, setting, after=""):
         with tempfile.TemporaryDirectory() as cwd:
-            code = textwrap.dedent(self.PY_CODE).format(project=PROJECT, setting=setting)
+            code = textwrap.dedent(self.PY_CODE).format(project=PROJECT, setting=setting, after=after)
             proc = subprocess.run([sys.executable, "-W", "always", "-c", code], cwd=cwd, capture_output=True, text=True, timeout=300)
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            shown = [line for line in proc.stderr.splitlines() if "RuntimeWarning" in line and "Optima floor amount" in line]
+            shown = [line for line in proc.stderr.splitlines() if "FloorWarning" in line and "Optima floor amount" in line]
             return len(shown), proc.stderr[-3000:]
 
     @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
     def test_python_floor_warning_once(self):
-        """Elements below the Optima floor give one Python warning for each engine, also over two calls."""
+        """Elements below the Optima floor give one Python FloorWarning in the process, over two calls and two engines."""
         count, output = self.python_floor_warnings("")
         self.assertEqual(count, 1, output)
         self.assertIn("Nit", output)
+        self.assertIn("set_floor_warning(False)", output)
+
+    @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
+    def test_python_floor_warning_again(self):
+        """set_floor_warning(True) shows the next warning again."""
+        count, output = self.python_floor_warnings("", "xgems.set_floor_warning(True); other.equilibrate(299.15, 1e5, material)")
+        self.assertEqual(count, 2, output)
 
     @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
     def test_python_floor_warning_off(self):
