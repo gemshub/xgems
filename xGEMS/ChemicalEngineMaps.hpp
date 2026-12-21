@@ -218,7 +218,8 @@ public:
      *
      * @param P_new Pressure in Pascals (Pa).
      * @param T_new Temperature in Kelvin (K).
-     * @return (bool) true if PT was set correctly, false if out of range.
+     * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
+     * A project with ThermoFun data has no such limit.
      *
      * @code
      * bool ok = engine.setPT(101325.0, 298.15);
@@ -288,6 +289,8 @@ public:
     /**
      * @brief Writes the current DBR to a file (key-value format).
      *
+     * The temperature, pressure and composition are the current input; the results are those of the last calculation.
+     *
      * @param filename Path to the output DBR file.
      *
      * @code
@@ -298,6 +301,8 @@ public:
 
     /**
      * @brief Returns the current DBR as a JSON string.
+     *
+     * The temperature, pressure and composition are the current input; the results are those of the last calculation.
      *
      * @return (std::string) JSON representation of the current system state.
      *

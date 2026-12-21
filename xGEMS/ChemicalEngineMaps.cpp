@@ -187,15 +187,13 @@ auto ChemicalEngineMaps::traceRegimes(const std::vector<double>& factors, double
 
 auto ChemicalEngineMaps::reequilibrate() -> std::string
 {
-    gem.setPT(P, T);
-    gem.setB(b_amounts);
+    gem.setInput(T, P, b_amounts);
     return _status_encoder[gem.reequilibrate()];
 }
 
 auto ChemicalEngineMaps::reequilibrate(bool warmstart) -> std::string
 {
-    gem.setPT(P, T);
-    gem.setB(b_amounts);
+    gem.setInput(T, P, b_amounts);
     return _status_encoder[gem.reequilibrate(warmstart)];
 }
 
@@ -234,9 +232,16 @@ auto ChemicalEngineMaps::readDbrFromJsonString(std::string dbr_json) -> void
     b_amounts = gem.elementAmounts();
 }
 
-auto ChemicalEngineMaps::writeDbrToFile(std::string filename) -> void { gem.writeDbrToFile(filename); }
+// The file gets the current input (T, P, composition), also when it was changed after the last calculation.
+auto ChemicalEngineMaps::writeDbrToFile(std::string filename) -> void
+{
+    gem.writeInputDbrToFile(T, P, b_amounts, filename);
+}
 
-auto ChemicalEngineMaps::writeDbrToJsonString() -> const std::string { return gem.writeDbrToJsonString(); }
+auto ChemicalEngineMaps::writeDbrToJsonString() -> const std::string
+{
+    return gem.writeInputDbrToJsonString(T, P, b_amounts);
+}
 
 auto ChemicalEngineMaps::clear_vector(Vector& bb, double min_amount) -> void
 {

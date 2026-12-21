@@ -46,6 +46,28 @@ Kinetics that you calculate in Python is not affected.
 An example is a rate function that changes the bulk composition or the species bounds before each call.
 Then your script keeps the history of each node, and one engine can solve all nodes.
 
+**One engine for each node: start a new engine from a solved one.** A warm mode on a new engine runs cold for its
+first call. With many nodes this costs much time. Give each new engine the result of a solved engine instead:
+
+* ``ChemicalEngine(solved)`` makes a copy of a solved engine. The copy reads no files.
+  Its first warm call gives the same result as the next warm call of ``solved``. ``copy.copy`` and ``copy.deepcopy`` do the same.
+* ``engine.startFromDbrJsonString(solved.writeDbrToJsonString())`` gives an engine that you already made
+  the result of ``solved``. Its first warm call starts from that result.
+
+.. code-block:: python
+
+   from xgems import ChemicalEngine
+
+   first = ChemicalEngine("project-dat.lst")
+   T, P, b0 = first.temperature(), first.pressure(), first.elementAmounts()
+   first.setSolverMode("sia")
+   first.equilibrate(T, P, b0)                   # the first call of a warm mode runs cold
+
+   engines = [ChemicalEngine(first) for node in range(100)]   # each copy starts warm
+
+The text of the result (``writeDbrToJsonString()``, ``writeDbrToFile()``) holds each number exactly,
+so an engine that reads it has the same amounts as the engine that wrote it.
+
 
 .. _rescue-steps:
 

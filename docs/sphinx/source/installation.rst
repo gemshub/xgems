@@ -9,6 +9,15 @@ Create an environment and install the package from conda-forge:
    conda create -n xgems -c conda-forge xgems
    conda activate xgems
 
+xGEMS is also on `PyPI <https://pypi.org/project/xgems/>`_. In a virtual environment, run:
+
+.. code-block:: bash
+
+   pip install xgems
+
+The wheels are for Windows (x86_64), macOS 14 or later (Apple silicon and Intel) and Linux (x86_64 and aarch64),
+with Python 3.10 to 3.15. They have the Optima solver built in. On other systems, use conda or build from source.
+
 Check that it works:
 
 .. code-block:: bash

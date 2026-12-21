@@ -184,6 +184,27 @@ Attributes:
   
       engine = ChemicalEngine("my-system-dat.lst")
   )doc")
+        .def(py::init<const ChemicalEngine&>(), py::arg("other"),
+             R"doc(
+  Constructs a copy of another engine.
+
+  The copy has its own chemical system, settings and last result, without reading any file.
+  A warm calculation of the copy starts from the last result of the other engine.
+  ``copy.copy(engine)`` and ``copy.deepcopy(engine)`` make the same copy.
+
+  :param ChemicalEngine other: The engine to copy.
+
+  **Example:**
+
+  .. code-block:: python
+
+      engine = ChemicalEngine("my-system-dat.lst")
+      engine.equilibrate(T, P, b)
+      cells = [ChemicalEngine(engine) for _ in range(100)]
+  )doc")
+        .def("__copy__", [](const ChemicalEngine& self) { return new ChemicalEngine(self); })
+        .def("__deepcopy__", [](const ChemicalEngine& self, py::dict) { return new ChemicalEngine(self); },
+             py::arg("memo"))
         .def("initialize", &ChemicalEngine::initialize, py::arg("filename"),
              R"doc(
   Initializes the ChemicalEngine from a GEM-Selektor project file.
@@ -260,6 +281,26 @@ Attributes:
   
       json_state = engine.writeDbrToJsonString()
       print(json_state)
+  )doc")
+        .def("startFromDbrJsonString", &ChemicalEngine::startFromDbrJsonString, py::arg("dbr_json"),
+             R"doc(
+  Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
+
+  Use it to give a new engine the result of an engine that solved the same or a similar composition.
+  A new engine then does not need a cold start.
+  The next calculation in a warm mode (``sia``, ``sop``, ``shp``) starts from the species amounts of this DBR.
+  A cold mode (``aia``, ``aop``, ``hop``) ignores this start.
+
+  :param str dbr_json: JSON string from :py:meth:`writeDbrToJsonString` of a solved engine.
+
+  **Example:**
+
+  .. code-block:: python
+
+      other = ChemicalEngine("my-system-dat.lst")
+      other.setSolverMode("sia")
+      other.startFromDbrJsonString(engine.writeDbrToJsonString())
+      other.equilibrate(T, P, b)
   )doc")
         .def("numElements", &ChemicalEngine::numElements,
              R"doc(
@@ -731,6 +772,8 @@ Returns the solver mode that runs: ``"aia"``, ``"sia"``, ``"aop"``, ``"sop"``, `
 A set ``warmstart`` changes ``"aia"`` to ``"sia"``, ``"aop"`` to ``"sop"`` and ``"hop"`` to ``"shp"``.
 )doc")
 
+        .def_static("builtWithThermoFun", &ChemicalEngine::builtWithThermoFun,
+            "Returns True if GEMS3K was built with ThermoFun, which reads projects with ThermoFun data.")
         .def_static("builtWithOptima", &ChemicalEngine::builtWithOptima,
              R"doc(
 Whether the linked GEMS3K was built with the Optima solver.
@@ -997,20 +1040,20 @@ Access specified element with bounds checking.
 )doc")
     .def("setPT", &ChemicalEngine::setPT,
              R"doc(
-                   Sets the temperature and pressure of the system.
+                   Sets the pressure and temperature of the system. The pressure is the first argument.
                    
-                   :param float temperature: Temperature in Kelvin (K).
-                   :param float pressure: Pressure in Pascals (Pa).
-
-                    :return bool: True if PT was set correctly, False if out of range.
+                   :param float P: Pressure in Pascals (Pa).
+                   :param float T: Temperature in Kelvin (K).
+                   :return bool: True if PT was set correctly, False if outside the exported table of T and P.
+                     A project with ThermoFun data has no such limit.
                    
                    **Example:**
                    
                    .. code-block:: python
                    
-                       engine.setPT(298.15, 101325)
+                       engine.setPT(101325, 298.15)
               )doc",
-             py::arg("temperature"), py::arg("pressure"))
+             py::arg("P"), py::arg("T"))
 
     .def("setB", &ChemicalEngine::setB,
              R"doc(

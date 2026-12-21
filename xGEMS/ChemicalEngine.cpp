@@ -19,6 +19,7 @@
 #include "Material.hpp"
 
 // C++ includes
+#include <fstream>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -46,6 +47,16 @@ namespace xGEMS
         {
             for( auto& c : s ) c = (char)std::tolower((unsigned char)c);
             return s;
+        }
+
+        /// True when a warm calculation must start from the amounts of a DBR that was read before.
+        /// The request is used once: the flag is reset here.
+        auto takeDbrStart( bool& flag, long int status ) -> bool
+        {
+            const bool warm = status == NEED_GEM_SIA || status == NEED_GEM_SOP || status == NEED_GEM_SHP;
+            const bool start = flag && warm;
+            flag = false;
+            return start;
         }
 
         /// NodeStatusCH value for a solver mode. `warmstart` turns "aia" into "sia", "aop"
@@ -107,10 +118,43 @@ namespace xGEMS
         failureNotifier() = std::move(notifier);
     }
 
+    /// A unique_ptr whose copy holds a copy of the object
+    template<typename T>
+    struct CopyablePtr : std::unique_ptr<T>
+    {
+        using std::unique_ptr<T>::unique_ptr;
+        CopyablePtr() = default;
+        CopyablePtr(CopyablePtr&&) = default;
+        CopyablePtr& operator=(CopyablePtr&&) = default;
+        CopyablePtr(const CopyablePtr& other)
+            : std::unique_ptr<T>(other ? std::make_unique<T>(*other) : nullptr) {}
+        CopyablePtr& operator=(const CopyablePtr& other)
+        {
+            this->reset(other ? new T(*other) : nullptr);
+            return *this;
+        }
+    };
+
+    /// A TNode that tells if its project has ThermoFun data
+    struct EngineNode : TNode
+    {
+        auto usesThermoFun() const -> bool
+        {
+#ifdef NO_THERMOFUN
+            return false;
+#else
+            return thermo_engine != nullptr;
+#endif
+        }
+    };
+
     struct ChemicalEngine::Impl
     {
+        /// The next warm calculation starts from the species amounts of the DBR read last
+        bool start_from_dbr = false;
+
         /// The TNode instance from ChemicalEngine
-        std::unique_ptr<TNode> node;
+        CopyablePtr<EngineNode> node;
 
         /// The options for ChemicalEngine
         ChemicalEngineOptions options;
@@ -209,6 +253,11 @@ namespace xGEMS
         initialize(filename);
     }
 
+    ChemicalEngine::ChemicalEngine(const ChemicalEngine& other)
+        : pimpl(new Impl(*other.pimpl))
+    {
+    }
+
     ChemicalEngine::~ChemicalEngine()
     {
     }
@@ -259,7 +308,7 @@ namespace xGEMS
         pimpl->io_mode = generator_data.files_mode();
 
         // Allocate memory for the GEMS `node` member
-        pimpl->node.reset(new TNode());
+        pimpl->node.reset(new EngineNode());
 
         // Initialize the GEMS `node` member
         long int res = pimpl->node->GEM_init(filename.c_str());
@@ -283,7 +332,7 @@ namespace xGEMS
     {
         // pimpl->io_mode = "json";
         // Allocate memory for the GEMS `node` member
-        pimpl->node.reset(new TNode());
+        pimpl->node.reset(new EngineNode());
 
         // Initialize the GEMS `node` member
         long int res = pimpl->node->GEM_init(dch_json, ipm_json, dbr_json);
@@ -342,6 +391,9 @@ namespace xGEMS
 
     auto ChemicalEngine::writeDbrToFile(std::string filename) -> void
     {
+        // GEMS3K does not report a file that it cannot open, so this is checked here
+        if (!std::ofstream(filename, std::ios::app))
+            throw std::runtime_error("Could not open the DBR file for writing: " + filename);
         // Write current node into a dbr file into path filename
         pimpl->node->GEM_write_dbr(filename.c_str(), pimpl->io_mode);
     }
@@ -359,6 +411,52 @@ namespace xGEMS
                                      "Check the code.");
 
         return dbr_json;
+    }
+
+    namespace {
+    // Puts an input into the node and gives the node its own input back at the end, also after an error
+    struct NodeInput
+    {
+        TNode& node;
+        const double T, P;
+        std::vector<double> b;
+
+        NodeInput(TNode& n, double Tnew, double Pnew, VectorConstRef bnew)
+        : node(n), T(n.cTK()), P(n.cP()), b(n.pCNode()->bIC, n.pCNode()->bIC + n.pCSD()->nIC)
+        {
+            node.Set_TK(Tnew);
+            node.Set_P(Pnew);
+            for (std::size_t i = 0; i < b.size(); ++i)
+                node.Set_bIC(i, bnew[i]);
+        }
+        ~NodeInput()
+        {
+            node.Set_TK(T);
+            node.Set_P(P);
+            for (std::size_t i = 0; i < b.size(); ++i)
+                node.Set_bIC(i, b[i]);
+        }
+        NodeInput(const NodeInput&) = delete;
+        NodeInput& operator=(const NodeInput&) = delete;
+    };
+    }
+
+    auto ChemicalEngine::writeInputDbrToFile(double T, double P, VectorConstRef b, std::string filename) -> void
+    {
+        NodeInput input(*pimpl->node, T, P, b);
+        writeDbrToFile(filename);
+    }
+
+    auto ChemicalEngine::writeInputDbrToJsonString(double T, double P, VectorConstRef b) -> const std::string
+    {
+        NodeInput input(*pimpl->node, T, P, b);
+        return writeDbrToJsonString();
+    }
+
+    auto ChemicalEngine::startFromDbrJsonString(std::string dbr_json) -> void
+    {
+        readDbrFromJsonString(dbr_json);
+        pimpl->start_from_dbr = true;
     }
 
     auto ChemicalEngine::numElements() const -> Index
@@ -716,13 +814,20 @@ namespace xGEMS
 
     auto ChemicalEngine::setPT(double P, double T) const -> bool
     {
-        // Check if P, T are feasible
-        if (pimpl->node->check_TP(T, P) == false)
+        // The exported table limits T and P. ThermoFun calculates the properties at any T and P, so it has no such limit.
+        if (!pimpl->node->usesThermoFun() && pimpl->node->check_TP(T, P) == false)
             return false;
         // Set temperature and pressure
         pimpl->node->Set_TK(T);
         pimpl->node->Set_P(P);
         return true;
+    }
+
+    auto ChemicalEngine::setInput(double T, double P, VectorConstRef b) -> void
+    {
+        pimpl->node->Set_TK(T);
+        pimpl->node->Set_P(P);
+        setB(b);
     }
 
     auto ChemicalEngine::setB(VectorConstRef b) -> void
@@ -740,7 +845,7 @@ namespace xGEMS
         // Solve the equilibrium problem with gems
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
-        auto valueOutputGem = pimpl->node->GEM_run(false);
+        auto valueOutputGem = pimpl->node->GEM_run( takeDbrStart( pimpl->start_from_dbr, pimpl->node->pCNode()->NodeStatusCH ) );
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
@@ -771,7 +876,7 @@ namespace xGEMS
         // Solve the equilibrium problem with gems
         pimpl->node->pCNode()->NodeStatusCH =
             nodeStatusFor( pimpl->options.solver_mode, pimpl->options.warmstart );
-        auto valueOutputGem = pimpl->node->GEM_run(false);
+        auto valueOutputGem = pimpl->node->GEM_run( takeDbrStart( pimpl->start_from_dbr, pimpl->node->pCNode()->NodeStatusCH ) );
 
         // Finish timing
         auto end = std::chrono::high_resolution_clock::now();
@@ -800,6 +905,15 @@ namespace xGEMS
         if( m == "hop" || m == "shp" )
             return ( m == "shp" || warm ) ? "shp" : "hop";
         return ( m == "sop" || warm ) ? "sop" : "aop";
+    }
+
+    auto ChemicalEngine::builtWithThermoFun() -> bool
+    {
+#ifdef NO_THERMOFUN
+        return false;
+#else
+        return true;
+#endif
     }
 
     auto ChemicalEngine::builtWithOptima() -> bool

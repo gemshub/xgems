@@ -10,11 +10,13 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import warnings
 
 from xgems import ChemicalEngine, ChemicalEngineDicts, Material
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.join(HERE, "gems3k", "CASHNK1", "1TCi+CH-dat.lst")
+THERMOFUN_PROJECT = os.path.join(HERE, "gems3k", "Kaolinite-funjson", "pHtitr-dat1.lst")
 
 OPTIMA = ChemicalEngine.builtWithOptima()
 
@@ -48,6 +50,104 @@ class TestDefaultMinAmount(unittest.TestCase):
         engine.clear()                                           # every element at the minimum amount
         self.assertEqual(engine.bulk_composition["Nit"], 1e-11)
         self.assertEqual(engine.bulk_composition["Ca"], 1e-11)
+
+
+class TestWriteInputBeforeCalculation(unittest.TestCase):
+    """A DBR written after a change of the input and before the calculation holds the new input."""
+
+    def check(self, write, read):
+        engine = ChemicalEngineDicts(PROJECT)
+        new = dict(engine.bulk_composition)
+        new["Ca"] = 2.0 * new["Ca"] + 1e-3
+        engine.set_bulk_composition(new)
+        self.assertTrue(engine.setPT(engine.pressure, engine.temperature))
+        other = ChemicalEngineDicts(PROJECT)
+        read(other, write(engine))
+        for element, amount in new.items():
+            self.assertAlmostEqual(other.bulk_composition[element], amount, delta=1e-12 * max(1.0, abs(amount)))
+
+    def test_json_string(self):
+        self.check(lambda e: e.writeDbrToJsonString(), lambda e, text: e.readDbrFromJsonString(text))
+
+    def test_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "input-dbr.dat")
+
+            def write(engine):
+                engine.writeDbrToFile(path)
+                return path
+            self.check(write, lambda e, name: e.readDbrFromFile(name))
+
+    def writeBoth(self, engine):
+        """Writes the DBR as a file and as a string and returns the string."""
+        with tempfile.TemporaryDirectory() as folder:
+            engine.writeDbrToFile(os.path.join(folder, "input-dbr.dat"))
+        return engine.writeDbrToJsonString()
+
+    def test_write_to_a_missing_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "missing", "input-dbr.dat")
+            for engine in (ChemicalEngine(PROJECT), ChemicalEngineDicts(PROJECT)):
+                with self.assertRaises(RuntimeError):
+                    engine.writeDbrToFile(path)
+
+    def test_write_leaves_the_result(self):
+        """A write between a change of the input and the calculation does not change the calculated composition."""
+        engine = ChemicalEngineDicts(PROJECT)
+        engine.equilibrate()
+        solids = dict(engine.solids_elements_moles())
+        T = engine.temperature
+        new = dict(engine.bulk_composition)
+        new["Ca"] = 2.0 * new["Ca"] + 1e-3
+        engine.set_bulk_composition(new)
+        engine.T = T + 5.0
+        self.writeBoth(engine)
+        self.assertEqual(dict(engine.solids_elements_moles()), solids)
+        self.assertEqual(engine.temperature, T)
+        self.assertEqual(engine.T, T + 5.0)                      # the new input is still there
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_write_at_a_temperature_outside_the_table(self):
+        """ThermoFun data allow temperatures outside the exported table; such a result can be written."""
+        engine = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        engine.T = 311.85
+        self.assertTrue(engine.equilibrate().startswith("OK"))
+        other = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        other.readDbrFromJsonString(self.writeBoth(engine))
+        self.assertEqual(other.temperature, 311.85)
+
+
+class TestTemperatureInput(unittest.TestCase):
+    """A changed temperature is used by the calculation, and never replaced by the old one."""
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_thermofun_has_no_table_limit(self):
+        self.assertTrue(ChemicalEngine(THERMOFUN_PROJECT).setPT(P=1e5, T=311.85))
+        expected = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        expected.T = 311.85
+        expected.equilibrate()
+        for arguments in ((), (False,)):
+            with self.subTest(arguments=arguments):
+                engine = ChemicalEngineDicts(THERMOFUN_PROJECT)
+                engine.T = 311.85
+                self.assertTrue(engine.reequilibrate(*arguments).startswith("OK"))
+                self.assertEqual(engine.temperature, 311.85)
+                self.assertEqual(engine.system_gibbs_energy, expected.system_gibbs_energy)
+
+    def test_table_limit(self):
+        """Outside the table there are no data: the calculation fails and does not use the old temperature."""
+        engine = ChemicalEngineDicts(PROJECT)
+        self.assertFalse(engine.setPT(engine.pressure, 600.0))
+        self.assertTrue(engine.equilibrate().startswith("OK"))
+        engine.T = 600.0
+        with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
+            warnings.simplefilter("ignore")                      # the failure report
+            here = os.getcwd()
+            os.chdir(folder)                                     # the failed input is saved there
+            try:
+                self.assertTrue(engine.reequilibrate().startswith("Failure"))
+            finally:
+                os.chdir(here)
 
 
 @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")

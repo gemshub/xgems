@@ -210,8 +210,19 @@ class Material;
      */
     virtual ~ChemicalEngine();
 
-    /// @brief Deleted copy constructor.
-    ChemicalEngine(const ChemicalEngine &other) = delete;
+    /**
+     * @brief Constructs a copy of another engine.
+     *
+     * The copy has its own chemical system, settings and last result, without reading any file.
+     * A warm calculation of the copy starts from the last result of the other engine.
+     *
+     * @code
+     * xGEMS::ChemicalEngine engine("my-system-dat.lst");
+     * engine.equilibrate(T, P, b);
+     * xGEMS::ChemicalEngine cell(engine);
+     * @endcode
+     */
+    ChemicalEngine(const ChemicalEngine &other);
 
     /// @brief Deleted assignment operator.
     auto operator=(ChemicalEngine other) -> ChemicalEngine & = delete;
@@ -321,6 +332,34 @@ class Material;
      * @endcode
      */
     auto writeDbrToJsonString() -> const std::string;
+
+    /**
+     * @brief Writes a DBR file with the given input (T in K, P in Pa, element amounts in mol).
+     * The engine keeps its own temperature, pressure, composition and results.
+     * T and P are written as given: the calculation checks them.
+     */
+    auto writeInputDbrToFile(double T, double P, VectorConstRef b, std::string filename) -> void;
+
+    /// Writes a DBR JSON string with the given input, in the same way as writeInputDbrToFile().
+    auto writeInputDbrToJsonString(double T, double P, VectorConstRef b) -> const std::string;
+
+    /**
+     * @brief Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
+     *
+     * Use it to give a new engine the result of an engine that solved the same or a similar composition.
+     * A new engine then does not need a cold start.
+     * The next calculation in a warm mode (sia, sop, shp) starts from the species amounts of this DBR.
+     * A cold mode (aia, aop, hop) ignores this start.
+     *
+     * @param dbr_json JSON string from writeDbrToJsonString() of a solved engine.
+     *
+     * @code
+     * // Example: start a new engine from the result of a solved engine.
+     * other.startFromDbrJsonString(engine.writeDbrToJsonString());
+     * other.equilibrate(T, P, b);
+     * @endcode
+     */
+    auto startFromDbrJsonString(std::string dbr_json) -> void;
 
     /**
      * @brief Returns the number of elements in the system.
@@ -844,6 +883,9 @@ class Material;
     /// Whether the linked GEMS3K was built with the Optima solver.
     static auto builtWithOptima() -> bool;
 
+    /// Returns true if GEMS3K was built with ThermoFun, which reads projects with ThermoFun data.
+    static auto builtWithThermoFun() -> bool;
+
     /**
      * @brief Fixes the pH. The solver finds the titrant amount in the equilibrium calculation.
      *
@@ -1066,7 +1108,8 @@ class Material;
      *
      * @param P Pressure in Pascals (Pa).
      * @param T Temperature in Kelvin (K).
-     * @return (bool) true if PT was set correctly, false if out of range.
+     * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
+     * A project with ThermoFun data has no such limit.
      *
      * @code
      * // Example: Set PT to 101325 Pa and 298.15 K.
@@ -1075,6 +1118,12 @@ class Material;
      * @endcode
      */
     auto setPT(double P, double T) const -> bool;
+
+    /**
+     * @brief Sets the input of the next calculation (T in K, P in Pa, element amounts in mol).
+     * T and P are taken as given, as in equilibrate(): the calculation fails if it has no data for them.
+     */
+    auto setInput(double T, double P, VectorConstRef b) -> void;
 
     /**
      * @brief Sets the amounts of elements (vector b) without computing equilibrium.
