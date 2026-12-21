@@ -77,6 +77,15 @@ In C++, the warning goes only to the log. ``xGEMS::set_table_warning(false)`` sw
 
 If a warning filter changes warnings to errors, the call stops with this error and calculates nothing.
 
+An element can have less material than its species need at the smallest amount the Optima solver uses. This happens
+with a trace element in a very large system, for example 1e-11 mol in 1e5 mol. Then the saturation indices of the
+phases of that element can be wrong, and a call of the GEMS3K IPM solver can fail when Optima must finish it. Each
+engine gives one warning that names the elements and the amount to give them. To switch the warning off:
+
+.. code-block:: python
+
+   xgems.set_floor_warning(False)    # all engines; the results do not change
+
 
 Select a solver
 ---------------

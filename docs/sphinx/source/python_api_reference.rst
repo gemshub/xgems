@@ -46,4 +46,6 @@ Functions
 
 .. autofunction:: xgems.PyxGEMS::set_table_warning
 
+.. autofunction:: xgems.PyxGEMS::set_floor_warning
+
 .. autofunction:: xgems.PyxGEMS::parse_chemical_formula

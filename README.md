@@ -71,6 +71,9 @@ no installation needed.
 * `setPT` accepts each temperature and pressure if the project has ThermoFun data. Before, it returned `False` outside
   the exported table. The engine now gives one warning, because the models can be invalid there.
   `set_table_warning(False)` switches the warning off.
+* An element with less material than the Optima solver's floor amount gives one warning for each engine. The warning names
+  the elements and the amount to give them. `set_floor_warning(False)` switches it off. Needs a GEMS3K with
+  `TNode::subFloorNote()` (after 5.4.4).
 * Needs GEMS3K 5.4.3: warm Optima calls are faster, and the text of a result holds each number exactly.
   The new GEMS3K settings are in the expert settings page.
 
