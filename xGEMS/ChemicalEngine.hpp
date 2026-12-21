@@ -113,6 +113,26 @@ class Material;
   void set_failure_notifier(std::function<void(const std::string&)> notifier);
 
   /**
+   * @brief Switch the warning for a temperature or pressure outside the exported table on or off.
+   *
+   * An engine with ThermoFun data gives this warning once, in the log (logger "tnode", level warn).
+   * The warning is on by default. The switch applies to all engines and does not change the results.
+   * Switch it off for example in a reactive transport run with many engines.
+   *
+   * @code
+   * xGEMS::set_table_warning(false);
+   * @endcode
+   */
+  void set_table_warning(bool on);
+
+  /**
+   * @brief Set a function that also shows the warning for a temperature or pressure outside the exported table.
+   *
+   * By default there is no function. The Python module shows the warning as a Python warning.
+   */
+  void set_table_notifier(std::function<void(const std::string&)> notifier);
+
+  /**
    * @brief Options for configuring a ChemicalEngine instance.
    *
    * This structure contains settings (e.g., initial approximation method) that affect
@@ -1109,7 +1129,7 @@ class Material;
      * @param P Pressure in Pascals (Pa).
      * @param T Temperature in Kelvin (K).
      * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
-     * A project with ThermoFun data has no such limit.
+     * With ThermoFun data the result is always true, and a warning is written once outside the table.
      *
      * @code
      * // Example: Set PT to 101325 Pa and 298.15 K.

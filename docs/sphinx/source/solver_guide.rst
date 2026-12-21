@@ -49,6 +49,34 @@ Example systems are in the `tests/gems3k <https://github.com/gemshub/xgems/tree/
 of the xGEMS repository. The examples in this guide use ``CASHNK1/1TCi+CH-dat.lst``. This is a cement system
 with an aqueous solution, a gas, a C-S-H solid solution and portlandite.
 
+.. _temperature-and-pressure-range:
+
+Temperature and pressure range
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The export holds a table of thermodynamic data for a range of temperature and pressure.
+
+* **Without a ThermoFun file**, the engine can calculate only in the range of the table. ``setPT`` returns ``False``
+  outside the range, and a calculation there fails.
+* **With a ThermoFun file**, the engine calculates the properties from the models, at each temperature and pressure.
+  ``setPT`` returns ``True``. Outside the table, the engine gives one warning and continues.
+
+The models also have a range in which they are valid. The engine does not check this range.
+If you see the warning, make sure that the models are valid at your temperature and pressure.
+Each engine gives the warning only once. Python shows it as a ``RuntimeWarning``. It also goes to the log, which is
+the file ``xGEMS.log`` in the current folder. If the models are valid at your conditions, you can switch the
+warning off, for example in a reactive transport run with many engines:
+
+.. code-block:: python
+
+   import xgems
+
+   xgems.set_table_warning(False)    # all engines; the results do not change
+
+In C++, the warning goes only to the log. ``xGEMS::set_table_warning(false)`` switches it off.
+
+If a warning filter changes warnings to errors, the call stops with this error and calculates nothing.
+
 
 Select a solver
 ---------------

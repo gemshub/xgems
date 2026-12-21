@@ -129,6 +129,24 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
   )doc",
           py::arg("on"), py::arg("report_max") = -1, py::arg("dump_max") = -1, py::arg("report_bad") = -1);
 
+    m.def("set_table_warning", &set_table_warning,
+          R"doc(
+  Switches the warning for a temperature or pressure outside the exported table on or off.
+
+  An engine with ThermoFun data gives this warning once, as a Python ``RuntimeWarning`` and in the log.
+  The warning is on by default. The switch applies to all engines and does not change the results.
+  Switch it off for example in a reactive transport run with many engines.
+
+  :param bool on: True to give the warning, False for no warning.
+
+  **Example:**
+
+  .. code-block:: python
+
+      xgems.set_table_warning(False)
+  )doc",
+          py::arg("on"));
+
     py::class_<TraceRegime>(m, "TraceRegime",
         R"doc(
 Result of :meth:`ChemicalEngine.traceRegimes` for one trace element.
@@ -1045,7 +1063,7 @@ Access specified element with bounds checking.
                    :param float P: Pressure in Pascals (Pa).
                    :param float T: Temperature in Kelvin (K).
                    :return bool: True if PT was set correctly, False if outside the exported table of T and P.
-                     A project with ThermoFun data has no such limit.
+                     With ThermoFun data the result is always True, and a warning is written once outside the table.
                    
                    **Example:**
                    
