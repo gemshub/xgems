@@ -772,6 +772,8 @@ Returns the solver mode that runs: ``"aia"``, ``"sia"``, ``"aop"``, ``"sop"``, `
 A set ``warmstart`` changes ``"aia"`` to ``"sia"``, ``"aop"`` to ``"sop"`` and ``"hop"`` to ``"shp"``.
 )doc")
 
+        .def_static("builtWithThermoFun", &ChemicalEngine::builtWithThermoFun,
+            "Returns True if GEMS3K was built with ThermoFun, which reads projects with ThermoFun data.")
         .def_static("builtWithOptima", &ChemicalEngine::builtWithOptima,
              R"doc(
 Whether the linked GEMS3K was built with the Optima solver.

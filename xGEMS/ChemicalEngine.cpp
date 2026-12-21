@@ -396,6 +396,46 @@ namespace xGEMS
         return dbr_json;
     }
 
+    namespace {
+    // Puts an input into the node and gives the node its own input back at the end, also after an error
+    struct NodeInput
+    {
+        TNode& node;
+        const double T, P;
+        std::vector<double> b;
+
+        NodeInput(TNode& n, double Tnew, double Pnew, VectorConstRef bnew)
+        : node(n), T(n.cTK()), P(n.cP()), b(n.pCNode()->bIC, n.pCNode()->bIC + n.pCSD()->nIC)
+        {
+            node.Set_TK(Tnew);
+            node.Set_P(Pnew);
+            for (std::size_t i = 0; i < b.size(); ++i)
+                node.Set_bIC(i, bnew[i]);
+        }
+        ~NodeInput()
+        {
+            node.Set_TK(T);
+            node.Set_P(P);
+            for (std::size_t i = 0; i < b.size(); ++i)
+                node.Set_bIC(i, b[i]);
+        }
+        NodeInput(const NodeInput&) = delete;
+        NodeInput& operator=(const NodeInput&) = delete;
+    };
+    }
+
+    auto ChemicalEngine::writeInputDbrToFile(double T, double P, VectorConstRef b, std::string filename) -> void
+    {
+        NodeInput input(*pimpl->node, T, P, b);
+        writeDbrToFile(filename);
+    }
+
+    auto ChemicalEngine::writeInputDbrToJsonString(double T, double P, VectorConstRef b) -> const std::string
+    {
+        NodeInput input(*pimpl->node, T, P, b);
+        return writeDbrToJsonString();
+    }
+
     auto ChemicalEngine::startFromDbrJsonString(std::string dbr_json) -> void
     {
         readDbrFromJsonString(dbr_json);
@@ -841,6 +881,15 @@ namespace xGEMS
         if( m == "hop" || m == "shp" )
             return ( m == "shp" || warm ) ? "shp" : "hop";
         return ( m == "sop" || warm ) ? "sop" : "aop";
+    }
+
+    auto ChemicalEngine::builtWithThermoFun() -> bool
+    {
+#ifdef NO_THERMOFUN
+        return false;
+#else
+        return true;
+#endif
     }
 
     auto ChemicalEngine::builtWithOptima() -> bool

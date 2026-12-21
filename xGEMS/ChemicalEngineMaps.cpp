@@ -20,8 +20,6 @@
 
 #include <cmath>
 #include <map>
-#include <stdexcept>
-#include <string>
 #include "ChemicalEngineMaps.hpp"
 #include "Material.hpp"
 
@@ -239,18 +237,12 @@ auto ChemicalEngineMaps::readDbrFromJsonString(std::string dbr_json) -> void
 // The file gets the current input (T, P, composition), also when it was changed after the last calculation.
 auto ChemicalEngineMaps::writeDbrToFile(std::string filename) -> void
 {
-    if( !gem.setPT(P, T) )
-        throw std::runtime_error("writeDbr: temperature " + std::to_string(T) + " K or pressure " + std::to_string(P) + " Pa is out of range");
-    gem.setB(b_amounts);
-    gem.writeDbrToFile(filename);
+    gem.writeInputDbrToFile(T, P, b_amounts, filename);
 }
 
 auto ChemicalEngineMaps::writeDbrToJsonString() -> const std::string
 {
-    if( !gem.setPT(P, T) )
-        throw std::runtime_error("writeDbr: temperature " + std::to_string(T) + " K or pressure " + std::to_string(P) + " Pa is out of range");
-    gem.setB(b_amounts);
-    return gem.writeDbrToJsonString();
+    return gem.writeInputDbrToJsonString(T, P, b_amounts);
 }
 
 auto ChemicalEngineMaps::clear_vector(Vector& bb, double min_amount) -> void

@@ -15,6 +15,7 @@ from xgems import ChemicalEngine, ChemicalEngineDicts, Material
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.join(HERE, "gems3k", "CASHNK1", "1TCi+CH-dat.lst")
+THERMOFUN_PROJECT = os.path.join(HERE, "gems3k", "Kaolinite-funjson", "pHtitr-dat1.lst")
 
 OPTIMA = ChemicalEngine.builtWithOptima()
 
@@ -75,6 +76,37 @@ class TestWriteInputBeforeCalculation(unittest.TestCase):
                 engine.writeDbrToFile(path)
                 return path
             self.check(write, lambda e, name: e.readDbrFromFile(name))
+
+    def writeBoth(self, engine):
+        """Writes the DBR as a file and as a string and returns the string."""
+        with tempfile.TemporaryDirectory() as folder:
+            engine.writeDbrToFile(os.path.join(folder, "input-dbr.dat"))
+        return engine.writeDbrToJsonString()
+
+    def test_write_leaves_the_result(self):
+        """A write between a change of the input and the calculation does not change the calculated composition."""
+        engine = ChemicalEngineDicts(PROJECT)
+        engine.equilibrate()
+        solids = dict(engine.solids_elements_moles())
+        T = engine.temperature
+        new = dict(engine.bulk_composition)
+        new["Ca"] = 2.0 * new["Ca"] + 1e-3
+        engine.set_bulk_composition(new)
+        engine.T = T + 5.0
+        self.writeBoth(engine)
+        self.assertEqual(dict(engine.solids_elements_moles()), solids)
+        self.assertEqual(engine.temperature, T)
+        self.assertEqual(engine.T, T + 5.0)                      # the new input is still there
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_write_at_a_temperature_outside_the_table(self):
+        """ThermoFun data allow temperatures outside the exported table; such a result can be written."""
+        engine = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        engine.T = 311.85
+        self.assertTrue(engine.equilibrate().startswith("OK"))
+        other = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        other.readDbrFromJsonString(self.writeBoth(engine))
+        self.assertEqual(other.temperature, 311.85)
 
 
 @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")

@@ -334,6 +334,16 @@ class Material;
     auto writeDbrToJsonString() -> const std::string;
 
     /**
+     * @brief Writes a DBR file with the given input (T in K, P in Pa, element amounts in mol).
+     * The engine keeps its own temperature, pressure, composition and results.
+     * T and P are written as given: the calculation checks them.
+     */
+    auto writeInputDbrToFile(double T, double P, VectorConstRef b, std::string filename) -> void;
+
+    /// Writes a DBR JSON string with the given input, in the same way as writeInputDbrToFile().
+    auto writeInputDbrToJsonString(double T, double P, VectorConstRef b) -> const std::string;
+
+    /**
      * @brief Reads a node state (DBR) from a JSON string. The next warm calculation starts from its result.
      *
      * Use it to give a new engine the result of an engine that solved the same or a similar composition.
@@ -872,6 +882,9 @@ class Material;
 
     /// Whether the linked GEMS3K was built with the Optima solver.
     static auto builtWithOptima() -> bool;
+
+    /// Returns true if GEMS3K was built with ThermoFun, which reads projects with ThermoFun data.
+    static auto builtWithThermoFun() -> bool;
 
     /**
      * @brief Fixes the pH. The solver finds the titrant amount in the equilibrium calculation.
