@@ -1045,7 +1045,7 @@ Access specified element with bounds checking.
                    :param float P: Pressure in Pascals (Pa).
                    :param float T: Temperature in Kelvin (K).
                    :return bool: True if PT was set correctly, False if outside the exported table of T and P.
-                     A project with ThermoFun data has no such limit.
+                     With ThermoFun data the result is always True, and a warning is written once outside the table.
                    
                    **Example:**
                    

@@ -25,6 +25,7 @@
 #include <cmath>
 #include <iomanip>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -135,7 +136,7 @@ namespace xGEMS
         }
     };
 
-    /// A TNode that tells if its project has ThermoFun data
+    /// A TNode that tells if its project has ThermoFun data, and if T and P are outside the exported table
     struct EngineNode : TNode
     {
         auto usesThermoFun() const -> bool
@@ -146,6 +147,34 @@ namespace xGEMS
             return thermo_engine != nullptr;
 #endif
         }
+
+        /// Writes one warning if ThermoFun must calculate the properties outside the exported table
+        auto warnOutsideTable(double T, double P) -> void
+        {
+            if (warnedOutsideTable || !usesThermoFun() || check_TP(T, P))
+                return;
+            warnedOutsideTable = true;
+            const auto* csd = pCSD();
+            std::ostringstream text;
+            text << "T = " << T << " K, P = " << P << " Pa is not in the exported table (T " << csd->TKval[0];
+            if (csd->nTp > 1)
+                text << " to " << csd->TKval[csd->nTp - 1];
+            text << " K";
+            // A table at the saturation pressure of water holds zeros in place of the pressures
+            if (csd->Pval[0] > 1.0)
+            {
+                text << ", P " << csd->Pval[0];
+                if (csd->nPp > 1)
+                    text << " to " << csd->Pval[csd->nPp - 1];
+                text << " Pa";
+            }
+            text << "). ThermoFun calculates the properties from the models. "
+                    "Check that the models are valid at this T and P. This warning is shown once for each engine.";
+            gems3k_logger("tnode")->warn("{}", text.str());
+        }
+
+        /// The warning was written for this project
+        bool warnedOutsideTable = false;
     };
 
     struct ChemicalEngine::Impl
@@ -814,9 +843,10 @@ namespace xGEMS
 
     auto ChemicalEngine::setPT(double P, double T) const -> bool
     {
-        // The exported table limits T and P. ThermoFun calculates the properties at any T and P, so it has no such limit.
+        // The exported table limits T and P. ThermoFun calculates the properties at any T and P, so it only gives a warning.
         if (!pimpl->node->usesThermoFun() && pimpl->node->check_TP(T, P) == false)
             return false;
+        pimpl->node->warnOutsideTable(T, P);
         // Set temperature and pressure
         pimpl->node->Set_TK(T);
         pimpl->node->Set_P(P);
@@ -840,6 +870,7 @@ namespace xGEMS
     auto ChemicalEngine::reequilibrate(bool warmstart) -> int
     {
         pimpl->options.warmstart = warmstart;
+        pimpl->node->warnOutsideTable(pimpl->node->cTK(), pimpl->node->cP());
         // Begin timing
         auto begin = std::chrono::high_resolution_clock::now();
         // Solve the equilibrium problem with gems
@@ -862,6 +893,7 @@ namespace xGEMS
 
     auto ChemicalEngine::equilibrate(double T, double P, VectorConstRef b) -> int
     {
+        pimpl->node->warnOutsideTable(T, P);
         // Begin timing
         auto begin = std::chrono::high_resolution_clock::now();
 

@@ -134,6 +134,37 @@ class TestTemperatureInput(unittest.TestCase):
                 self.assertEqual(engine.temperature, 311.85)
                 self.assertEqual(engine.system_gibbs_energy, expected.system_gibbs_energy)
 
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_warning_outside_the_table(self):
+        """With ThermoFun data, the first T and P outside the table give one warning; inside the table there is none."""
+        code = """
+        import copy, numpy as np, xgems
+        xgems.update_loggers(False, "log.txt", 3)
+        engine = xgems.ChemicalEngine({project!r})
+        T, P, b = engine.temperature(), engine.pressure(), np.array(engine.elementAmounts())
+        {calls}
+        """
+        cases = {
+            "engine.setPT(P, T); engine.equilibrate(T, P, b); engine.reequilibrate()": 0,
+            "assert engine.setPT(P, 311.85)": 1,
+            "engine.equilibrate(311.85, P, b)": 1,
+            "engine.equilibrate(T, 5e6, b)": 1,
+            "engine.setPT(P, 311.85); engine.reequilibrate(); engine.equilibrate(312.85, P, b)": 1,
+            "engine.setPT(P, 311.85); copy.copy(engine).equilibrate(311.85, P, b)": 1,
+            f"e = xgems.ChemicalEngineDicts({THERMOFUN_PROJECT!r}); e.T = 311.85; e.reequilibrate()": 1,
+        }
+        for calls, expected in cases.items():
+            with self.subTest(calls=calls), tempfile.TemporaryDirectory() as folder:
+                text = textwrap.dedent(code).format(project=THERMOFUN_PROJECT, calls=calls)
+                proc = subprocess.run([sys.executable, "-c", text], cwd=folder, capture_output=True, text=True, timeout=300)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                path = os.path.join(folder, "log.txt")
+                log = ""
+                if os.path.exists(path):
+                    with open(path) as f:
+                        log = f.read()
+                self.assertEqual(log.count("is not in the exported table (T 298.15 K, P 100000 Pa)"), expected, log)
+
     def test_table_limit(self):
         """Outside the table there are no data: the calculation fails and does not use the old temperature."""
         engine = ChemicalEngineDicts(PROJECT)

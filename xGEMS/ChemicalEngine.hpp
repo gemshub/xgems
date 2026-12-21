@@ -1109,7 +1109,7 @@ class Material;
      * @param P Pressure in Pascals (Pa).
      * @param T Temperature in Kelvin (K).
      * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
-     * A project with ThermoFun data has no such limit.
+     * With ThermoFun data the result is always true, and a warning is written once outside the table.
      *
      * @code
      * // Example: Set PT to 101325 Pa and 298.15 K.
