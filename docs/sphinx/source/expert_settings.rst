@@ -83,7 +83,7 @@ Finish and acceptance of a result (Optima)
      - An Optima call that serves the GEMS3K IPM solver (its finish, its rescue, the Optima leg of HOP and SHP) converges at least to this tolerance, also when ``pa_OptimaTol`` is larger. The value 0 uses ``pa_OptimaTol`` for all Optima calls.
    * - ``pa_OptimaKeepMassCheck``
      - 1 (on)
-     - An Optima answer replaces the answer of the GEMS3K IPM solver (its finish, the Optima leg of HOP and SHP) only if it keeps the mass balance. An answer fails when an element is outside its tolerance and further outside than in the IPM answer. The IPM answer is then kept. 0 = off: a lower G is enough.
+     - An Optima answer replaces the earlier answer only if it keeps the mass balance. This applies to the finish of the GEMS3K IPM solver, the Optima leg of HOP and SHP, and the trial of an absent solid solution. The check uses the largest element error, divided by the tolerance of that element. An answer fails when this value is above 1 and above the value of the earlier answer. The earlier answer is then kept. 0 = off: a lower G is enough.
    * - ``pa_OptimaRescaleRepair``
      - 1 (on)
      - Optima, return to external units (``pa_DG``). When this step alone puts an element just outside its balance tolerance, by rounding, the amounts are projected back onto the element totals. 0 = off.
@@ -487,7 +487,7 @@ GEMS3K IPM solver
      - GEMS3K IPM solver, warm start after an Optima result. Optima gives 0 to some absent species. The warm start gives these species their floor amount again. 2 = a pure phase far from saturation (stability index -1 or lower) starts at 0. 1 = all these species get their floor amount. 0 = no species gets it.
    * - ``pa_IpmColdAbsent``
      - 1 (on)
-     - After a cold GEMS3K IPM calculation (AIA) that ends OK, the solver checks each absent solid solution with its exact stability index. If a phase should form, Optima tries the answer once with that phase. The solver keeps the result with the lower G. This check uses the step of ``pa_OptimaTpdReseed``. 0 = off.
+     - After a cold GEMS3K IPM calculation (AIA) that ends OK, the solver checks each absent solid solution with its exact stability index. If a phase should form, Optima tries the answer once with that phase. The solver keeps the result with the lower G. This check uses the step of ``pa_OptimaTpdReseed``. It does not depend on the values of ``pa_OptimaTpdReseed`` and ``pa_IpmWarmAbsent``. 0 = off.
    * - ``pa_PhaseSmoothingMin``
      - 1e-7
      - The GEMS3K IPM solver smooths a change of a chemical potential term only when the change is at least this value. This limit is for the solid and melt solutions. A solid solution can swing between iterations by small changes. A smaller limit smooths these changes too.
