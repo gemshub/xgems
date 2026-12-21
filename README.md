@@ -73,7 +73,7 @@ no installation needed.
   `set_table_warning(False)` switches the warning off.
 * An element with less material than the Optima solver's floor amount gives a warning. The warning names
   the elements and the amount to give them. `set_floor_warning(False)` switches it off. Needs a GEMS3K with
-  `TNode::subFloorNote()` (after 5.4.4).
+  `TNode::subFloorNote()`: GEMS3K 5.4.5 or later.
 * Warnings have their own classes: `xgems.FailureWarning`, `xgems.TableWarning`, `xgems.FloorWarning` (all `RuntimeWarning`).
   The table and floor warnings are shown once in the process, not once for each engine, so a run with many engines gets
   one line. Later ones go only to the log. Failure reports keep their limit (`set_failure_report`).
