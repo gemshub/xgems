@@ -84,6 +84,13 @@ class TestWriteInputBeforeCalculation(unittest.TestCase):
             engine.writeDbrToFile(os.path.join(folder, "input-dbr.dat"))
         return engine.writeDbrToJsonString()
 
+    def test_write_to_a_missing_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "missing", "input-dbr.dat")
+            for engine in (ChemicalEngine(PROJECT), ChemicalEngineDicts(PROJECT)):
+                with self.assertRaises(RuntimeError):
+                    engine.writeDbrToFile(path)
+
     def test_write_leaves_the_result(self):
         """A write between a change of the input and the calculation does not change the calculated composition."""
         engine = ChemicalEngineDicts(PROJECT)

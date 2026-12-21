@@ -19,6 +19,7 @@
 #include "Material.hpp"
 
 // C++ includes
+#include <fstream>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -390,6 +391,9 @@ namespace xGEMS
 
     auto ChemicalEngine::writeDbrToFile(std::string filename) -> void
     {
+        // GEMS3K does not report a file that it cannot open, so this is checked here
+        if (!std::ofstream(filename, std::ios::app))
+            throw std::runtime_error("Could not open the DBR file for writing: " + filename);
         // Write current node into a dbr file into path filename
         pimpl->node->GEM_write_dbr(filename.c_str(), pimpl->io_mode);
     }
