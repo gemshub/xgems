@@ -152,6 +152,9 @@ class TestTemperatureInput(unittest.TestCase):
             "engine.setPT(P, 311.85); engine.reequilibrate(); engine.equilibrate(312.85, P, b)": 1,
             "xgems.update_loggers(False, 'log.txt', 4); engine.setPT(P, 311.85); "
             "xgems.update_loggers(False, 'log.txt', 3); engine.setPT(P, 311.85)": 1,
+            "xgems.set_table_warning(False); engine.setPT(P, 311.85); engine.equilibrate(311.85, P, b)": 0,
+            "xgems.set_table_warning(False); engine.setPT(P, 311.85); "
+            "xgems.set_table_warning(True); engine.setPT(P, 311.85)": 1,
             "engine.setPT(P, 311.85); copy.copy(engine).equilibrate(311.85, P, b)": 1,
             f"e = xgems.ChemicalEngineDicts({THERMOFUN_PROJECT!r}); e.T = 311.85; e.reequilibrate()": 1,
         }
@@ -165,7 +168,37 @@ class TestTemperatureInput(unittest.TestCase):
                 if os.path.exists(path):
                     with open(path) as f:
                         log = f.read()
+                self.assertEqual(proc.stderr.count("RuntimeWarning"), expected, proc.stderr)
                 self.assertEqual(log.count("is not in the exported table (T 298.15 K, P 100000 Pa)"), expected, log)
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_python_warning_outside_the_table(self):
+        """The warning is also a Python RuntimeWarning, once for each engine."""
+        for kind in (ChemicalEngine, ChemicalEngineDicts):
+            with self.subTest(kind=kind.__name__), warnings.catch_warnings(record=True) as shown:
+                warnings.simplefilter("always")
+                engine = kind(THERMOFUN_PROJECT)
+                engine.setPT(1e5, 298.15)
+                engine.reequilibrate()
+                self.assertEqual([str(w.message) for w in shown], [])
+                engine.setPT(1e5, 311.85)
+                engine.setPT(1e5, 312.85)
+                engine.reequilibrate()
+                self.assertEqual(len(shown), 1)
+                self.assertIs(shown[0].category, RuntimeWarning)
+                self.assertIn("is not in the exported table", str(shown[0].message))
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_python_warning_as_an_error(self):
+        """With warnings as errors, each call outside the table raises and leaves the temperature unchanged."""
+        engine = ChemicalEngine(THERMOFUN_PROJECT)
+        T = engine.temperature()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            for _ in range(2):
+                with self.assertRaises(RuntimeWarning):
+                    engine.setPT(1e5, 311.85)
+                self.assertEqual(engine.temperature(), T)
 
     def test_table_limit(self):
         """Outside the table there are no data: the calculation fails and does not use the old temperature."""

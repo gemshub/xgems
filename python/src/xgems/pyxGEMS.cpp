@@ -22,11 +22,14 @@
 PYBIND11_MODULE(PyxGEMS, m)
 {
     xGEMS::update_loggers(false, "xGEMS.log", 3);
-    // A failure report is shown as a Python warning; a warning filter set to "error" raises it
-    xGEMS::set_failure_notifier([](const std::string& text) {
+    // A failure report, and T and P outside the exported table, are shown as a Python warning;
+    // a warning filter set to "error" raises it
+    const auto showWarning = [](const std::string& text) {
         if (PyErr_WarnEx(PyExc_RuntimeWarning, text.c_str(), 1) < 0)
             throw py::error_already_set();
-    });
+    };
+    xGEMS::set_failure_notifier(showWarning);
+    xGEMS::set_table_notifier(showWarning);
     exportChemicalEngine(m);
     exportChemicalEngineMaps(m);
     exportMaterial(m);

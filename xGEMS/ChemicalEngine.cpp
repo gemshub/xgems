@@ -19,6 +19,7 @@
 #include "Material.hpp"
 
 // C++ includes
+#include <atomic>
 #include <fstream>
 #include <cctype>
 #include <chrono>
@@ -108,6 +109,28 @@ namespace xGEMS
         }
     } // namespace
 
+    namespace {
+        // Shows the warning for T and P outside the exported table, in addition to the log; the Python module sets it
+        std::function<void(const std::string&)>& tableNotifier()
+        {
+            static std::function<void(const std::string&)> notifier;
+            return notifier;
+        }
+
+        // False: no warning for T and P outside the exported table
+        std::atomic<bool> tableWarningOn{true};
+    } // namespace
+
+    void set_table_warning(bool on)
+    {
+        tableWarningOn = on;
+    }
+
+    void set_table_notifier(std::function<void(const std::string&)> notifier)
+    {
+        tableNotifier() = std::move(notifier);
+    }
+
     void set_failure_report(bool on, long report_max, long dump_max, int report_bad)
     {
         gemsSettings();   // the settings file is read first, so that these values are kept
@@ -151,12 +174,8 @@ namespace xGEMS
         /// Writes one warning if ThermoFun must calculate the properties outside the exported table
         auto warnOutsideTable(double T, double P) -> void
         {
-            if (warnedOutsideTable || !usesThermoFun() || check_TP(T, P))
+            if (!tableWarningOn || (loggedOutsideTable && notifiedOutsideTable) || !usesThermoFun() || check_TP(T, P))
                 return;
-            const auto logger = gems3k_logger("tnode");
-            if (!logger->should_log(spdlog::level::warn))
-                return;   // the warning stays available for a later call with the warnings switched on
-            warnedOutsideTable = true;
             const auto* csd = pCSD();
             std::ostringstream text;
             text << "T = " << T << " K, P = " << P << " Pa is not in the exported table (T " << csd->TKval[0];
@@ -173,11 +192,24 @@ namespace xGEMS
             }
             text << "). ThermoFun calculates the properties from the models. "
                     "Check that the models are valid at this T and P. This warning is shown once for each engine.";
-            logger->warn("{}", text.str());
+            // The notifier can throw: then nothing is calculated, and the next call gives the warning again
+            if (!notifiedOutsideTable && tableNotifier())
+                tableNotifier()(text.str());
+            notifiedOutsideTable = true;
+            // If the log level hides the warning, it stays available for a later call
+            const auto logger = gems3k_logger("tnode");
+            if (!loggedOutsideTable && logger->should_log(spdlog::level::warn))
+            {
+                logger->warn("{}", text.str());
+                loggedOutsideTable = true;
+            }
         }
 
-        /// The warning was written for this project
-        bool warnedOutsideTable = false;
+        /// The warning was written to the log for this project
+        bool loggedOutsideTable = false;
+
+        /// The warning was given to the notifier for this project
+        bool notifiedOutsideTable = false;
     };
 
     struct ChemicalEngine::Impl

@@ -113,6 +113,26 @@ class Material;
   void set_failure_notifier(std::function<void(const std::string&)> notifier);
 
   /**
+   * @brief Switch the warning for a temperature or pressure outside the exported table on or off.
+   *
+   * An engine with ThermoFun data gives this warning once, in the log (logger "tnode", level warn).
+   * The warning is on by default. The switch applies to all engines and does not change the results.
+   * Switch it off for example in a reactive transport run with many engines.
+   *
+   * @code
+   * xGEMS::set_table_warning(false);
+   * @endcode
+   */
+  void set_table_warning(bool on);
+
+  /**
+   * @brief Set a function that also shows the warning for a temperature or pressure outside the exported table.
+   *
+   * By default there is no function. The Python module shows the warning as a Python warning.
+   */
+  void set_table_notifier(std::function<void(const std::string&)> notifier);
+
+  /**
    * @brief Options for configuring a ChemicalEngine instance.
    *
    * This structure contains settings (e.g., initial approximation method) that affect
