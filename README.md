@@ -68,6 +68,8 @@ no installation needed.
   from the result of a solved engine (`startFromDbrJsonString`). Its first warm call does not run cold.
 * `writeDbrToFile` and `writeDbrToJsonString` write the current temperature, pressure and composition, also before
   the first calculation.
+* `setPT` accepts each temperature and pressure if the project has ThermoFun data. Before, it returned `False` outside
+  the exported table. The engine now writes one warning, because the models can be invalid there.
 * Needs GEMS3K 5.4.3: warm Optima calls are faster, and the text of a result holds each number exactly.
   The new GEMS3K settings are in the expert settings page.
 
