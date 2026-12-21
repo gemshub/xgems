@@ -131,6 +131,28 @@ namespace xGEMS
         tableNotifier() = std::move(notifier);
     }
 
+    namespace {
+        // Shows the warning for elements below the Optima floor amount; the Python module sets it
+        std::function<void(const std::string&)>& floorNotifier()
+        {
+            static std::function<void(const std::string&)> notifier;
+            return notifier;
+        }
+
+        // False: no warning for elements below the Optima floor amount
+        std::atomic<bool> floorWarningOn{true};
+    } // namespace
+
+    void set_floor_warning(bool on)
+    {
+        floorWarningOn = on;
+    }
+
+    void set_floor_notifier(std::function<void(const std::string&)> notifier)
+    {
+        floorNotifier() = std::move(notifier);
+    }
+
     void set_failure_report(bool on, long report_max, long dump_max, int report_bad)
     {
         gemsSettings();   // the settings file is read first, so that these values are kept
@@ -204,6 +226,23 @@ namespace xGEMS
                 loggedOutsideTable = true;
             }
         }
+
+        /// Shows one warning if elements have less material than the Optima floor amount allows (GEMS3K writes it to the log)
+        auto warnSubFloor() -> void
+        {
+            if (!floorWarningOn || notifiedSubFloor || !floorNotifier())
+                return;
+            const std::string& note = subFloorNote();
+            // a failure report already holds the note
+            if (note.empty() || failureMessage().find(note) != std::string::npos)
+                return;
+            // The notifier can throw: then the next call gives the warning again
+            floorNotifier()(note + " This warning is shown once for each engine.");
+            notifiedSubFloor = true;
+        }
+
+        /// The warning for elements below the Optima floor amount was shown for this project
+        bool notifiedSubFloor = false;
 
         /// The warning was written to the log for this project
         bool loggedOutsideTable = false;
@@ -916,7 +955,8 @@ namespace xGEMS
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
-        // The last step, because the notifier can throw
+        // The last steps, because the notifiers can throw
+        pimpl->node->warnSubFloor();
         notifyFailure(*pimpl->node);
         return valueOutputGem;
     }
@@ -950,7 +990,8 @@ namespace xGEMS
 
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
-        // The last step, because the notifier can throw
+        // The last steps, because the notifiers can throw
+        pimpl->node->warnSubFloor();
         notifyFailure(*pimpl->node);
         return valueOutputGem;
     }

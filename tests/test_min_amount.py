@@ -261,5 +261,42 @@ class TestFloorWarning(unittest.TestCase):
         self.assertGreater(count, 0, output)
 
 
+    PY_CODE = """
+    import xgems
+    from xgems import ChemicalEngineDicts, Material
+    xgems.update_loggers(False, "log.txt", 3)
+    {setting}
+    engine = ChemicalEngineDicts({project!r})
+    engine.setSolverMode("aop")
+    material = Material(engine, "m")
+    material.add("H2O", 1.0, "kg")
+    material.add({{"Ca": 1e-3, "Si": 1e-3, "O": 3e-3}})
+    material.min_amount = 1e-17
+    for T in (298.15, 299.15):
+        engine.equilibrate(T, 1e5, material)
+    """
+
+    def python_floor_warnings(self, setting):
+        with tempfile.TemporaryDirectory() as cwd:
+            code = textwrap.dedent(self.PY_CODE).format(project=PROJECT, setting=setting)
+            proc = subprocess.run([sys.executable, "-W", "always", "-c", code], cwd=cwd, capture_output=True, text=True, timeout=300)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            shown = [line for line in proc.stderr.splitlines() if "RuntimeWarning" in line and "Optima floor amount" in line]
+            return len(shown), proc.stderr[-3000:]
+
+    @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
+    def test_python_floor_warning_once(self):
+        """Elements below the Optima floor give one Python warning for each engine, also over two calls."""
+        count, output = self.python_floor_warnings("")
+        self.assertEqual(count, 1, output)
+        self.assertIn("Nit", output)
+
+    @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")
+    def test_python_floor_warning_off(self):
+        """set_floor_warning(False) switches the Python warning off."""
+        count, output = self.python_floor_warnings("xgems.set_floor_warning(False)")
+        self.assertEqual(count, 0, output)
+
+
 if __name__ == "__main__":
     unittest.main()

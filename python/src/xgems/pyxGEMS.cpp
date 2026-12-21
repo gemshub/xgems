@@ -22,7 +22,7 @@
 PYBIND11_MODULE(PyxGEMS, m)
 {
     xGEMS::update_loggers(false, "xGEMS.log", 3);
-    // A failure report, and T and P outside the exported table, are shown as a Python warning;
+    // A failure report, T and P outside the exported table, and elements below the Optima floor amount are shown as a Python warning;
     // a warning filter set to "error" raises it
     const auto showWarning = [](const std::string& text) {
         if (PyErr_WarnEx(PyExc_RuntimeWarning, text.c_str(), 1) < 0)
@@ -30,6 +30,7 @@ PYBIND11_MODULE(PyxGEMS, m)
     };
     xGEMS::set_failure_notifier(showWarning);
     xGEMS::set_table_notifier(showWarning);
+    xGEMS::set_floor_notifier(showWarning);
     exportChemicalEngine(m);
     exportChemicalEngineMaps(m);
     exportMaterial(m);
