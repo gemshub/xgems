@@ -116,6 +116,10 @@ build optima -DBUILD_SHARED_LIBS=OFF -DOPTIMA_BUILD_PYTHON=OFF -DOPTIMA_BUILD_DE
 
 fetch https://github.com/gemshub/GEMS3K.git "$GEMS3K_REF" GEMS3K
 strip_pdb_install GEMS3K
+# GEMS3K 5.4.3 has a variable called near, a name that windows.h defines as an empty macro. Remove this step after the
+# next GEMS3K release; it changes nothing in a source that has the fix.
+sed -i.bak -E 's/const double near = /const double nearLimit = /; s/\( near > 0\./( nearLimit > 0./; s/pm\.PCI < near \)/pm.PCI < nearLimit )/' \
+  GEMS3K/GEMS3K/ipm_chemical.cpp
 build GEMS3K -DCMAKE_PROJECT_INCLUDE="$HERE/preload-deps.cmake" -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DUSE_THERMOFUN=ON \
   -DUSE_OPTIMA_SOLVER=ON -DBUILD_TOOLS=OFF -DBUILD_TESTING=OFF -DBUILD_SOLMOD=OFF -DBUILD_SOLMOD_PYTHON=OFF
 
