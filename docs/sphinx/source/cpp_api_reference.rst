@@ -54,5 +54,8 @@ Functions
 .. doxygenfunction:: xGEMS::update_loggers
    :project: xGEMS
 
+.. doxygenfunction:: xGEMS::set_table_warning
+   :project: xGEMS
+
 .. doxygenfunction:: xGEMS::parseChemicalFormula
    :project: xGEMS

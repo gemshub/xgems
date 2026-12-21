@@ -69,7 +69,8 @@ no installation needed.
 * `writeDbrToFile` and `writeDbrToJsonString` write the current temperature, pressure and composition, also before
   the first calculation.
 * `setPT` accepts each temperature and pressure if the project has ThermoFun data. Before, it returned `False` outside
-  the exported table. The engine now writes one warning, because the models can be invalid there.
+  the exported table. The engine now gives one warning, because the models can be invalid there.
+  `set_table_warning(False)` switches the warning off.
 * Needs GEMS3K 5.4.3: warm Optima calls are faster, and the text of a result holds each number exactly.
   The new GEMS3K settings are in the expert settings page.
 

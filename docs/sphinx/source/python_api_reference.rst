@@ -44,4 +44,6 @@ Functions
 
 .. autofunction:: xgems.PyxGEMS::set_failure_report
 
+.. autofunction:: xgems.PyxGEMS::set_table_warning
+
 .. autofunction:: xgems.PyxGEMS::parse_chemical_formula

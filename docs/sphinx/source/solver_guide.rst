@@ -59,18 +59,23 @@ The export holds a table of thermodynamic data for a range of temperature and pr
 * **Without a ThermoFun file**, the engine can calculate only in the range of the table. ``setPT`` returns ``False``
   outside the range, and a calculation there fails.
 * **With a ThermoFun file**, the engine calculates the properties from the models, at each temperature and pressure.
-  ``setPT`` returns ``True``. Outside the table, the engine writes one warning to the log and continues.
+  ``setPT`` returns ``True``. Outside the table, the engine gives one warning and continues.
 
 The models also have a range in which they are valid. The engine does not check this range.
 If you see the warning, make sure that the models are valid at your temperature and pressure.
-The engine writes the warning only once. In Python, the warnings go to the file ``xGEMS.log`` in the current folder.
-To see them on the console, call ``update_loggers`` first:
+Each engine gives the warning only once. Python shows it as a ``RuntimeWarning``. It also goes to the log, which is
+the file ``xGEMS.log`` in the current folder. If the models are valid at your conditions, you can switch the
+warning off, for example in a reactive transport run with many engines:
 
 .. code-block:: python
 
    import xgems
 
-   xgems.update_loggers(True, "xGEMS.log", 3)    # console and file, warnings and errors
+   xgems.set_table_warning(False)    # all engines; the results do not change
+
+In C++, the warning goes only to the log. ``xGEMS::set_table_warning(false)`` switches it off.
+
+If a warning filter changes warnings to errors, the call stops with this error and calculates nothing.
 
 
 Select a solver
