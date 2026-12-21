@@ -77,9 +77,11 @@ class TestEngineCopy(unittest.TestCase):
 
     def test_copy_keeps_the_thermodynamic_data(self):
         """At a temperature between grid points the copy computes the same standard Gibbs energies."""
+        self.assertTrue(os.path.isfile(THERMOFUN_PROJECT), THERMOFUN_PROJECT)
         try:
             engine = ChemicalEngine(THERMOFUN_PROJECT)
         except RuntimeError:
+            # the file exists, so a failed load means that GEMS3K cannot read ThermoFun data
             self.skipTest("GEMS3K was built without ThermoFun")
         b = np.array(engine.elementAmounts())
         other = ChemicalEngine(engine)
