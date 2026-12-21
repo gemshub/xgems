@@ -1040,20 +1040,20 @@ Access specified element with bounds checking.
 )doc")
     .def("setPT", &ChemicalEngine::setPT,
              R"doc(
-                   Sets the temperature and pressure of the system.
+                   Sets the pressure and temperature of the system. The pressure is the first argument.
                    
-                   :param float temperature: Temperature in Kelvin (K).
-                   :param float pressure: Pressure in Pascals (Pa).
-
-                    :return bool: True if PT was set correctly, False if out of range.
+                   :param float P: Pressure in Pascals (Pa).
+                   :param float T: Temperature in Kelvin (K).
+                   :return bool: True if PT was set correctly, False if outside the exported table of T and P.
+                     A project with ThermoFun data has no such limit.
                    
                    **Example:**
                    
                    .. code-block:: python
                    
-                       engine.setPT(298.15, 101325)
+                       engine.setPT(101325, 298.15)
               )doc",
-             py::arg("temperature"), py::arg("pressure"))
+             py::arg("P"), py::arg("T"))
 
     .def("setB", &ChemicalEngine::setB,
              R"doc(

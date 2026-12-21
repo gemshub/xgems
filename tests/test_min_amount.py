@@ -10,6 +10,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import warnings
 
 from xgems import ChemicalEngine, ChemicalEngineDicts, Material
 
@@ -107,6 +108,39 @@ class TestWriteInputBeforeCalculation(unittest.TestCase):
         other = ChemicalEngineDicts(THERMOFUN_PROJECT)
         other.readDbrFromJsonString(self.writeBoth(engine))
         self.assertEqual(other.temperature, 311.85)
+
+
+class TestTemperatureInput(unittest.TestCase):
+    """A changed temperature is used by the calculation, and never replaced by the old one."""
+
+    @unittest.skipUnless(ChemicalEngine.builtWithThermoFun(), "GEMS3K was built without ThermoFun")
+    def test_thermofun_has_no_table_limit(self):
+        self.assertTrue(ChemicalEngine(THERMOFUN_PROJECT).setPT(P=1e5, T=311.85))
+        expected = ChemicalEngineDicts(THERMOFUN_PROJECT)
+        expected.T = 311.85
+        expected.equilibrate()
+        for arguments in ((), (False,)):
+            with self.subTest(arguments=arguments):
+                engine = ChemicalEngineDicts(THERMOFUN_PROJECT)
+                engine.T = 311.85
+                self.assertTrue(engine.reequilibrate(*arguments).startswith("OK"))
+                self.assertEqual(engine.temperature, 311.85)
+                self.assertEqual(engine.system_gibbs_energy, expected.system_gibbs_energy)
+
+    def test_table_limit(self):
+        """Outside the table there are no data: the calculation fails and does not use the old temperature."""
+        engine = ChemicalEngineDicts(PROJECT)
+        self.assertFalse(engine.setPT(engine.pressure, 600.0))
+        self.assertTrue(engine.equilibrate().startswith("OK"))
+        engine.T = 600.0
+        with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
+            warnings.simplefilter("ignore")                      # the failure report
+            here = os.getcwd()
+            os.chdir(folder)                                     # the failed input is saved there
+            try:
+                self.assertTrue(engine.reequilibrate().startswith("Failure"))
+            finally:
+                os.chdir(here)
 
 
 @unittest.skipUnless(OPTIMA, "GEMS3K was built without Optima")

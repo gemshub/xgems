@@ -134,13 +134,26 @@ namespace xGEMS
         }
     };
 
+    /// A TNode that tells if its project has ThermoFun data
+    struct EngineNode : TNode
+    {
+        auto usesThermoFun() const -> bool
+        {
+#ifdef NO_THERMOFUN
+            return false;
+#else
+            return thermo_engine != nullptr;
+#endif
+        }
+    };
+
     struct ChemicalEngine::Impl
     {
         /// The next warm calculation starts from the species amounts of the DBR read last
         bool start_from_dbr = false;
 
         /// The TNode instance from ChemicalEngine
-        CopyablePtr<TNode> node;
+        CopyablePtr<EngineNode> node;
 
         /// The options for ChemicalEngine
         ChemicalEngineOptions options;
@@ -294,7 +307,7 @@ namespace xGEMS
         pimpl->io_mode = generator_data.files_mode();
 
         // Allocate memory for the GEMS `node` member
-        pimpl->node.reset(new TNode());
+        pimpl->node.reset(new EngineNode());
 
         // Initialize the GEMS `node` member
         long int res = pimpl->node->GEM_init(filename.c_str());
@@ -318,7 +331,7 @@ namespace xGEMS
     {
         // pimpl->io_mode = "json";
         // Allocate memory for the GEMS `node` member
-        pimpl->node.reset(new TNode());
+        pimpl->node.reset(new EngineNode());
 
         // Initialize the GEMS `node` member
         long int res = pimpl->node->GEM_init(dch_json, ipm_json, dbr_json);
@@ -797,13 +810,20 @@ namespace xGEMS
 
     auto ChemicalEngine::setPT(double P, double T) const -> bool
     {
-        // Check if P, T are feasible
-        if (pimpl->node->check_TP(T, P) == false)
+        // The exported table limits T and P. ThermoFun calculates the properties at any T and P, so it has no such limit.
+        if (!pimpl->node->usesThermoFun() && pimpl->node->check_TP(T, P) == false)
             return false;
         // Set temperature and pressure
         pimpl->node->Set_TK(T);
         pimpl->node->Set_P(P);
         return true;
+    }
+
+    auto ChemicalEngine::setInput(double T, double P, VectorConstRef b) -> void
+    {
+        pimpl->node->Set_TK(T);
+        pimpl->node->Set_P(P);
+        setB(b);
     }
 
     auto ChemicalEngine::setB(VectorConstRef b) -> void

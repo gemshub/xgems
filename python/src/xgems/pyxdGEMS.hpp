@@ -497,7 +497,8 @@ Mirrors ``ChemicalEngine.setPT(P, T)``. Also updates the T and P member variable
 
 :param float P: Pressure in Pascals.
 :param float T: Temperature in Kelvin.
-:return bool: True if PT was set correctly, False if out of range.
+:return bool: True if PT was set correctly, False if outside the exported table of T and P.
+  A project with ThermoFun data has no such limit.
 
 **Example:**
 

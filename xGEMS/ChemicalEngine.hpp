@@ -1108,7 +1108,8 @@ class Material;
      *
      * @param P Pressure in Pascals (Pa).
      * @param T Temperature in Kelvin (K).
-     * @return (bool) true if PT was set correctly, false if out of range.
+     * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
+     * A project with ThermoFun data has no such limit.
      *
      * @code
      * // Example: Set PT to 101325 Pa and 298.15 K.
@@ -1117,6 +1118,12 @@ class Material;
      * @endcode
      */
     auto setPT(double P, double T) const -> bool;
+
+    /**
+     * @brief Sets the input of the next calculation (T in K, P in Pa, element amounts in mol).
+     * T and P are taken as given, as in equilibrate(): the calculation fails if it has no data for them.
+     */
+    auto setInput(double T, double P, VectorConstRef b) -> void;
 
     /**
      * @brief Sets the amounts of elements (vector b) without computing equilibrium.

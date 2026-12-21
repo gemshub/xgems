@@ -187,15 +187,13 @@ auto ChemicalEngineMaps::traceRegimes(const std::vector<double>& factors, double
 
 auto ChemicalEngineMaps::reequilibrate() -> std::string
 {
-    gem.setPT(P, T);
-    gem.setB(b_amounts);
+    gem.setInput(T, P, b_amounts);
     return _status_encoder[gem.reequilibrate()];
 }
 
 auto ChemicalEngineMaps::reequilibrate(bool warmstart) -> std::string
 {
-    gem.setPT(P, T);
-    gem.setB(b_amounts);
+    gem.setInput(T, P, b_amounts);
     return _status_encoder[gem.reequilibrate(warmstart)];
 }
 

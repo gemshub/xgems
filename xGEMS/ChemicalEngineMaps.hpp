@@ -218,7 +218,8 @@ public:
      *
      * @param P_new Pressure in Pascals (Pa).
      * @param T_new Temperature in Kelvin (K).
-     * @return (bool) true if PT was set correctly, false if out of range.
+     * @return (bool) true if PT was set correctly, false if outside the exported table of T and P.
+     * A project with ThermoFun data has no such limit.
      *
      * @code
      * bool ok = engine.setPT(101325.0, 298.15);
