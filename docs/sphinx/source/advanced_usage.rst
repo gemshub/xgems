@@ -119,7 +119,8 @@ Use ``pa_FailRescue = 1`` if you prefer an error to a BAD result. Use ``pa_FailR
 Failure reports
 ---------------
 
-A failed call has an error status and no result. xGEMS shows a report of this call as a Python ``RuntimeWarning``.
+A failed call has an error status and no result. xGEMS shows a report of this call as a Python ``xgems.FailureWarning``
+(a ``RuntimeWarning``).
 The report gives the status, the reason and tips.
 The first failed call also writes a dump into the logs directory, or into the current directory.
 A dump contains the input files of the call and the report.

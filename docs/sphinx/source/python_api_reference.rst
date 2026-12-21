@@ -48,4 +48,10 @@ Functions
 
 .. autofunction:: xgems.PyxGEMS::set_floor_warning
 
+.. autoexception:: xgems.FailureWarning
+
+.. autoexception:: xgems.TableWarning
+
+.. autoexception:: xgems.FloorWarning
+
 .. autofunction:: xgems.PyxGEMS::parse_chemical_formula

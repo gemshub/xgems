@@ -71,9 +71,12 @@ no installation needed.
 * `setPT` accepts each temperature and pressure if the project has ThermoFun data. Before, it returned `False` outside
   the exported table. The engine now gives one warning, because the models can be invalid there.
   `set_table_warning(False)` switches the warning off.
-* An element with less material than the Optima solver's floor amount gives one warning for each engine. The warning names
+* An element with less material than the Optima solver's floor amount gives a warning. The warning names
   the elements and the amount to give them. `set_floor_warning(False)` switches it off. Needs a GEMS3K with
   `TNode::subFloorNote()` (after 5.4.4).
+* Warnings have their own classes: `xgems.FailureWarning`, `xgems.TableWarning`, `xgems.FloorWarning` (all `RuntimeWarning`).
+  The table and floor warnings are shown once in the process, not once for each engine, so a run with many engines gets
+  one line. Later ones go only to the log. Failure reports keep their limit (`set_failure_report`).
 * Needs GEMS3K 5.4.3: warm Optima calls are faster, and the text of a result holds each number exactly.
   The new GEMS3K settings are in the expert settings page.
 
