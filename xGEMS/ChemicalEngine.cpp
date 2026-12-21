@@ -153,6 +153,9 @@ namespace xGEMS
         {
             if (warnedOutsideTable || !usesThermoFun() || check_TP(T, P))
                 return;
+            const auto logger = gems3k_logger("tnode");
+            if (!logger->should_log(spdlog::level::warn))
+                return;   // the warning stays available for a later call with the warnings switched on
             warnedOutsideTable = true;
             const auto* csd = pCSD();
             std::ostringstream text;
@@ -170,7 +173,7 @@ namespace xGEMS
             }
             text << "). ThermoFun calculates the properties from the models. "
                     "Check that the models are valid at this T and P. This warning is shown once for each engine.";
-            gems3k_logger("tnode")->warn("{}", text.str());
+            logger->warn("{}", text.str());
         }
 
         /// The warning was written for this project

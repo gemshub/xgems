@@ -150,6 +150,8 @@ class TestTemperatureInput(unittest.TestCase):
             "engine.equilibrate(311.85, P, b)": 1,
             "engine.equilibrate(T, 5e6, b)": 1,
             "engine.setPT(P, 311.85); engine.reequilibrate(); engine.equilibrate(312.85, P, b)": 1,
+            "xgems.update_loggers(False, 'log.txt', 4); engine.setPT(P, 311.85); "
+            "xgems.update_loggers(False, 'log.txt', 3); engine.setPT(P, 311.85)": 1,
             "engine.setPT(P, 311.85); copy.copy(engine).equilibrate(311.85, P, b)": 1,
             f"e = xgems.ChemicalEngineDicts({THERMOFUN_PROJECT!r}); e.T = 311.85; e.reequilibrate()": 1,
         }
