@@ -76,8 +76,8 @@ If the models are valid at your conditions, you can switch the warning off:
 In C++, the warning goes only to the log. ``xGEMS::set_table_warning(false)`` switches it off.
 
 If a warning filter changes warnings to errors, each call outside the table stops with this error and calculates
-nothing, on any engine. A warning counts as shown only when Python shows it without an error. After a warning that was
-shown without an error, later calls outside the table are not stopped. ``xgems.set_table_warning(True)`` gives the next
+nothing, on any engine. A warning that Python takes without an error counts as shown, also if a filter hides it. After
+such a warning, later calls outside the table are not stopped. ``xgems.set_table_warning(True)`` gives the next
 warning to Python again.
 
 An element can have less material than its species need at the smallest amount the Optima solver uses. This happens
