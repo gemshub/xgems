@@ -162,7 +162,12 @@ make install
 ### Option 2: without conda
 
 The script builds the dependencies and GEMS3K. It does not build Optima, so the Optima modes use the GEMS3K IPM
-solver.
+solver. If `/usr/local/lib/libGEMS3K` is already present, the script does not build GEMS3K again. xGEMS needs GEMS3K 5.4.5
+or later, so remove an older GEMS3K first:
+
+```bash
+sudo rm -rf /usr/local/lib/libGEMS3K* /usr/local/include/GEMS3K /usr/local/lib/cmake/GEMS3K
+```
 
 ```bash
 sudo ./install-dependencies.sh
