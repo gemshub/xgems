@@ -62,6 +62,16 @@ no installation needed.
   species, phases and the system.
 * Use from Python or C++, or link the library into a transport code.
 
+## What is new in 2.6.0
+
+* An element with less material than the Optima solver's floor amount gives a warning. The warning names
+  the elements and the amount to give them. `set_floor_warning(False)` switches it off.
+* Warnings have their own classes: `xgems.FailureWarning`, `xgems.TableWarning`, `xgems.FloorWarning` (all `RuntimeWarning`).
+  The table and floor warnings are shown once in the process, not once for each engine, so a run with many engines gets
+  one line. Later ones go only to the log. Failure reports keep their limit (`set_failure_report`).
+* Needs GEMS3K 5.4.6: some clay systems did not converge with Optima in 5.4.5, and the excess properties of the Pitzer
+  and Berman models are corrected.
+
 ## What is new in 2.5.0
 
 * A new engine can be a copy of a solved engine (`ChemicalEngine(solved)`, `copy.copy`, `copy.deepcopy`), or start
@@ -156,7 +166,12 @@ make install
 ### Option 2: without conda
 
 The script builds the dependencies and GEMS3K. It does not build Optima, so the Optima modes use the GEMS3K IPM
-solver.
+solver. If `/usr/local/lib/libGEMS3K` is already present, the script does not build GEMS3K again. xGEMS needs GEMS3K 5.4.6
+or later, so remove an older GEMS3K first:
+
+```bash
+sudo rm -rf /usr/local/lib/libGEMS3K* /usr/local/include/GEMS3K /usr/local/lib/cmake/GEMS3K
+```
 
 ```bash
 sudo ./install-dependencies.sh

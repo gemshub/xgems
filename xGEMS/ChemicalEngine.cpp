@@ -104,8 +104,30 @@ namespace xGEMS
         void notifyFailure(const TNode& node)
         {
             const std::string& text = node.failureMessage();
-            if (!text.empty() && failureNotifier())
+            if (text.empty() || !failureNotifier())
+                return;
+            // GEMS3K shows at most report-max reports in a process, then this one notice
+            if (text.find("failure reports were shown") != std::string::npos)
+                failureNotifier()(text + " In xGEMS, set_failure_report(False) switches the reports off.");
+            else
                 failureNotifier()(text);
+        }
+
+        /// Gives a warning to its notifier once in the process: the flag is set before the call and cleared again
+        /// if the notifier throws, so that the next call gives the warning again
+        void notifyOnce(std::atomic<bool>& shown, const std::function<void(const std::string&)>& notifier, const std::string& text)
+        {
+            if (!notifier || shown.exchange(true))
+                return;
+            try
+            {
+                notifier(text);
+            }
+            catch (...)
+            {
+                shown = false;
+                throw;
+            }
         }
     } // namespace
 
@@ -119,16 +141,48 @@ namespace xGEMS
 
         // False: no warning for T and P outside the exported table
         std::atomic<bool> tableWarningOn{true};
+
+        // The warning was given to the notifier in this process
+        std::atomic<bool> tableShown{false};
     } // namespace
 
     void set_table_warning(bool on)
     {
         tableWarningOn = on;
+        if (on)
+            tableShown = false;   // the next warning is shown again
     }
 
     void set_table_notifier(std::function<void(const std::string&)> notifier)
     {
         tableNotifier() = std::move(notifier);
+    }
+
+    namespace {
+        // Shows the warning for elements below the Optima floor amount; the Python module sets it
+        std::function<void(const std::string&)>& floorNotifier()
+        {
+            static std::function<void(const std::string&)> notifier;
+            return notifier;
+        }
+
+        // False: no warning for elements below the Optima floor amount
+        std::atomic<bool> floorWarningOn{true};
+
+        // The warning was given to the notifier in this process
+        std::atomic<bool> floorShown{false};
+    } // namespace
+
+    void set_floor_warning(bool on)
+    {
+        floorWarningOn = on;
+        if (on)
+            floorShown = false;   // the next warning is shown again
+    }
+
+    void set_floor_notifier(std::function<void(const std::string&)> notifier)
+    {
+        floorNotifier() = std::move(notifier);
     }
 
     void set_failure_report(bool on, long report_max, long dump_max, int report_bad)
@@ -174,7 +228,7 @@ namespace xGEMS
         /// Writes one warning if ThermoFun must calculate the properties outside the exported table
         auto warnOutsideTable(double T, double P) -> void
         {
-            if (!tableWarningOn || (loggedOutsideTable && notifiedOutsideTable) || !usesThermoFun() || check_TP(T, P))
+            if (!tableWarningOn || (loggedOutsideTable && (tableShown || !tableNotifier())) || !usesThermoFun() || check_TP(T, P))
                 return;
             const auto* csd = pCSD();
             std::ostringstream text;
@@ -191,11 +245,10 @@ namespace xGEMS
                 text << " Pa";
             }
             text << "). ThermoFun calculates the properties from the models. "
-                    "Check that the models are valid at this T and P. This warning is shown once for each engine.";
+                    "Check that the models are valid at this T and P.";
             // The notifier can throw: then nothing is calculated, and the next call gives the warning again
-            if (!notifiedOutsideTable && tableNotifier())
-                tableNotifier()(text.str());
-            notifiedOutsideTable = true;
+            notifyOnce(tableShown, tableNotifier(), text.str() + " This warning is shown once. Later warnings of this kind go only "
+                       "to the log. set_table_warning(False) switches it off.");
             // If the log level hides the warning, it stays available for a later call
             const auto logger = gems3k_logger("tnode");
             if (!loggedOutsideTable && logger->should_log(spdlog::level::warn))
@@ -205,11 +258,22 @@ namespace xGEMS
             }
         }
 
+        /// Shows one warning if elements have less material than the Optima floor amount allows (GEMS3K writes it to the log)
+        auto warnSubFloor() -> void
+        {
+            if (!floorWarningOn || floorShown || !floorNotifier())
+                return;
+            const std::string& note = subFloorNote();
+            // a failure report already holds the note
+            if (note.empty() || failureMessage().find(note) != std::string::npos)
+                return;
+            // The notifier can throw: then the next call gives the warning again
+            notifyOnce(floorShown, floorNotifier(), note + " This warning is shown once. Later warnings of this kind go only "
+                       "to the log. set_floor_warning(False) switches it off.");
+        }
+
         /// The warning was written to the log for this project
         bool loggedOutsideTable = false;
-
-        /// The warning was given to the notifier for this project
-        bool notifiedOutsideTable = false;
     };
 
     struct ChemicalEngine::Impl
@@ -916,7 +980,8 @@ namespace xGEMS
         auto end = std::chrono::high_resolution_clock::now();
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
-        // The last step, because the notifier can throw
+        // The last steps, because the notifiers can throw
+        pimpl->node->warnSubFloor();
         notifyFailure(*pimpl->node);
         return valueOutputGem;
     }
@@ -950,7 +1015,8 @@ namespace xGEMS
 
         // Set the elapsed time member
         pimpl->elapsed_time = std::chrono::duration<double>(end - begin).count();
-        // The last step, because the notifier can throw
+        // The last steps, because the notifiers can throw
+        pimpl->node->warnSubFloor();
         notifyFailure(*pimpl->node);
         return valueOutputGem;
     }

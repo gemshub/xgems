@@ -44,7 +44,7 @@ if(XGEMS_USE_THERMOFUN MATCHES ON)
 
 endif()
 
-find_package(GEMS3K REQUIRED)
+find_package(GEMS3K 5.4.6 REQUIRED)   # 5.4.5 has TNode::subFloorNote(), but Optima can stall in it
 if(NOT GEMS3K_FOUND)
    message(FATAL_ERROR "GEMS3K library not found")
 else()

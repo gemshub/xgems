@@ -56,7 +56,7 @@ Finish and acceptance of a result (Optima)
      - A solid solution can have two copies with the same end-members and standard energies. When one copy holds the phase and the other is absent, Optima moves the amounts to the other copy and solves again once. The result with the lower G stays. 0 = off.
    * - ``pa_OptimaTpdReseed``
      - 1 (on)
-     - A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again once. The result with the lower G stays. 0 = off.
+     - A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again. Optima also does this for a solid solution with two copies if one copy is inside its miscibility gap. If the calculation fails, Optima tries up to two more times with a different start. The result with the lower G stays. 0 = off.
    * - ``pa_OptimaFinishPolish``
      - 1 (on)
      - A result from the final finish step gets one short Optima solve (at most 100 iterations) from that point. Optima keeps the new result only if it converges. 0 = off.
@@ -227,8 +227,8 @@ First solve and cold start (Optima)
      - 50
      - Optima, cold start. The system has no aqueous phase and two non-ideal solid solutions with the same end-members. The first solve stops at this step for the test of ``pa_OptimaStallReseed``. 0 = off. Use it only with ``pa_OptimaStallReseed`` on.
    * - ``pa_OptimaFloorFit``
-     - 1e-14 (on)
-     - An element can have less material than its species need at the floor amount. Then Optima lowers the floor so that all these species fit in the mass-balance tolerance of that element. The floor does not go below this value. A floor that is already lower stays as it is.
+     - 1e-16 (on)
+     - An element can have less material than its species need at the floor amount. Then Optima lowers the floor to 1e-14, and from there by factors of 10 until every element fits. The floor does not go below this value. A floor that is already lower stays as it is. If an element still does not fit, a warning names the element.
    * - ``pa_OptimaNetDefer``
      - 1
      - Optima part of an AIA or SIA call in a system without an aqueous phase. The last solve after a stall runs only in a second try of the call. The second try runs only when the call fails. 0 = off.

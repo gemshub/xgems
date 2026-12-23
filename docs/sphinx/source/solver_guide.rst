@@ -63,9 +63,9 @@ The export holds a table of thermodynamic data for a range of temperature and pr
 
 The models also have a range in which they are valid. The engine does not check this range.
 If you see the warning, make sure that the models are valid at your temperature and pressure.
-Each engine gives the warning only once. Python shows it as a ``RuntimeWarning``. It also goes to the log, which is
-the file ``xGEMS.log`` in the current folder. If the models are valid at your conditions, you can switch the
-warning off, for example in a reactive transport run with many engines:
+Python shows the warning once in the process, as an ``xgems.TableWarning``. Later warnings of this kind go only to
+the log, which is the file ``xGEMS.log`` in the current folder. The log gets the warning once for each engine.
+If the models are valid at your conditions, you can switch the warning off:
 
 .. code-block:: python
 
@@ -75,7 +75,41 @@ warning off, for example in a reactive transport run with many engines:
 
 In C++, the warning goes only to the log. ``xGEMS::set_table_warning(false)`` switches it off.
 
-If a warning filter changes warnings to errors, the call stops with this error and calculates nothing.
+If a warning filter changes warnings to errors, each call outside the table stops with this error and calculates
+nothing, on any engine. A warning that Python takes without an error counts as shown, also if a filter hides it. After
+such a warning, later calls outside the table are not stopped. ``xgems.set_table_warning(True)`` gives the next
+warning to Python again.
+
+An element can have less material than its species need at the smallest amount the Optima solver uses. This happens
+with a trace element in a very large system, for example 1e-11 mol in 1e5 mol. Then the saturation indices of the
+phases of that element can be wrong, and a call of the GEMS3K IPM solver can fail when Optima must finish it. Python
+shows one ``xgems.FloorWarning`` in the process. It names the elements and the amount to give them. The log gets each
+case. To switch the warning off:
+
+.. code-block:: python
+
+   xgems.set_floor_warning(False)    # all engines; the results do not change
+
+Warnings in a run with many calls
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A batch or a reactive transport run can call many engines many times. xGEMS keeps the console short:
+
+* Each kind of warning has its own class, a ``RuntimeWarning``: ``xgems.FailureWarning``, ``xgems.TableWarning``
+  and ``xgems.FloorWarning``.
+* ``TableWarning`` and ``FloorWarning`` are shown once in the process. ``set_table_warning(True)`` and
+  ``set_floor_warning(True)`` show the next one again.
+* Failure reports are shown up to a limit (``set_failure_report``), then one notice. After that they go only to the log.
+* Every warning also goes to the log.
+
+A Python warning filter also works on these classes:
+
+.. code-block:: python
+
+   import warnings
+   import xgems
+
+   warnings.filterwarnings("ignore", category=xgems.FloorWarning)
 
 
 Select a solver

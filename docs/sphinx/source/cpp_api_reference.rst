@@ -57,5 +57,8 @@ Functions
 .. doxygenfunction:: xGEMS::set_table_warning
    :project: xGEMS
 
+.. doxygenfunction:: xGEMS::set_floor_warning
+   :project: xGEMS
+
 .. doxygenfunction:: xGEMS::parseChemicalFormula
    :project: xGEMS

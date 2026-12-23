@@ -133,9 +133,9 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
           R"doc(
   Switches the warning for a temperature or pressure outside the exported table on or off.
 
-  An engine with ThermoFun data gives this warning once, as a Python ``RuntimeWarning`` and in the log.
-  The warning is on by default. The switch applies to all engines and does not change the results.
-  Switch it off for example in a reactive transport run with many engines.
+  The warning is a Python ``xgems.TableWarning`` (a ``RuntimeWarning``). It is shown once in the process; later
+  ones go only to the log, once for each engine. The warning is on by default. The switch applies to all engines
+  and does not change the results. ``set_table_warning(True)`` also shows the next warning again.
 
   :param bool on: True to give the warning, False for no warning.
 
@@ -144,6 +144,27 @@ rejected with ``RuntimeError`` when the options are assigned to the engine.
   .. code-block:: python
 
       xgems.set_table_warning(False)
+  )doc",
+          py::arg("on"));
+
+    m.def("set_floor_warning", &set_floor_warning,
+          R"doc(
+  Switches the warning for elements below the Optima floor amount on or off.
+
+  An element can have less material than its species need at the smallest amount the Optima solver uses.
+  Then the Optima answer can have wrong saturation indices for the phases of that element, and a call of the
+  GEMS3K IPM solver can fail when Optima must finish it. The warning names the elements and the amount to give them.
+  The warning is a Python ``xgems.FloorWarning`` (a ``RuntimeWarning``). It is shown once in the process; GEMS3K
+  writes each case to the log. The warning is on by default. The switch applies to all engines and does not change
+  the results. ``set_floor_warning(True)`` also shows the next warning again.
+
+  :param bool on: True to give the warning, False for no warning.
+
+  **Example:**
+
+  .. code-block:: python
+
+      xgems.set_floor_warning(False)
   )doc",
           py::arg("on"));
 

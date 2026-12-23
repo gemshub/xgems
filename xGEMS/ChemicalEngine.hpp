@@ -115,9 +115,9 @@ class Material;
   /**
    * @brief Switch the warning for a temperature or pressure outside the exported table on or off.
    *
-   * An engine with ThermoFun data gives this warning once, in the log (logger "tnode", level warn).
+   * The warning goes to the log once for each engine (logger "tnode", level warn), and to the notifier once in the process.
    * The warning is on by default. The switch applies to all engines and does not change the results.
-   * Switch it off for example in a reactive transport run with many engines.
+   * set_table_warning(true) also gives the next warning to the notifier again.
    *
    * @code
    * xGEMS::set_table_warning(false);
@@ -131,6 +131,28 @@ class Material;
    * By default there is no function. The Python module shows the warning as a Python warning.
    */
   void set_table_notifier(std::function<void(const std::string&)> notifier);
+
+  /**
+   * @brief Switch the warning for elements below the Optima floor amount on or off.
+   *
+   * An element can have less material than its species need at the smallest amount the Optima solver uses.
+   * Then the Optima answer can have wrong saturation indices for the phases of that element, and a call of the
+   * GEMS3K IPM solver can fail when Optima must finish it. The notifier gets this warning once in the process; GEMS3K
+   * writes it to the log on each such call. The warning is on by default. The switch applies to all engines and does
+   * not change the results. set_floor_warning(true) also gives the next warning to the notifier again.
+   *
+   * @code
+   * xGEMS::set_floor_warning(false);
+   * @endcode
+   */
+  void set_floor_warning(bool on);
+
+  /**
+   * @brief Set a function that shows the warning for elements below the Optima floor amount.
+   *
+   * By default there is no function. The Python module shows the warning as a Python warning.
+   */
+  void set_floor_notifier(std::function<void(const std::string&)> notifier);
 
   /**
    * @brief Options for configuring a ChemicalEngine instance.
